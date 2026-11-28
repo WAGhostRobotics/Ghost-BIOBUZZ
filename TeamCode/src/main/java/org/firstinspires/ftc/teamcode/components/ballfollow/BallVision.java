@@ -7,6 +7,10 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Pipeline: LLResult -> getYellowBalls -> getClosest -> toFieldPose.
+ * Only getYellowBalls reads the LLResult; each later step takes the previous step's output.
+ */
 public class BallVision {
 
     // Camera mount (inches / degrees). Measure these on the robot.
@@ -45,19 +49,19 @@ public class BallVision {
         return balls;
     }
 
-    /** 2. Closest yellow ball (biggest in the image), robot oriented. Null if none. */
-    public Ball getClosestYellow(LLResult result) {
+    /** 2. Closest ball in the list (biggest in the image). Null if the list is null or empty. */
+    public Ball getClosest(List<Ball> balls) {
+        if (balls == null) return null;
         Ball closest = null;
-        for (Ball b : getYellowBalls(result)) {
+        for (Ball b : balls) {
             if (closest == null || b.area > closest.area) closest = b;
         }
         return closest;
     }
 
-    /** 3. Closest yellow ball as a field-oriented Pedro pose, heading = facing the ball. Null if none or bad estimate. */
-    public Pose getClosestYellowField(LLResult result, Pose robotPose) {
-        Ball ball = getClosestYellow(result);
-        if (ball == null) return null;
+    /** 3. Any ball as a field-oriented Pedro pose, heading = facing the ball. Null if no ball or bad estimate. */
+    public Pose toFieldPose(Ball ball, Pose robotPose) {
+        if (ball == null || robotPose == null) return null;
 
         // Distance from the camera, on the floor
         double angle = Math.toRadians(CAM_PITCH + ball.ty);
@@ -78,5 +82,18 @@ public class BallVision {
         double headingToBall = Math.atan2(fieldY - robotPose.y(), fieldX - robotPose.x());
 
         return new Pose(fieldX, fieldY, headingToBall);
+    }
+
+    // Convenience one-liners. If you also need the Ball (e.g. for telemetry),
+    // call the steps above yourself so everything comes from the same frame.
+
+    /** Closest yellow ball straight from an LLResult. Null if none. */
+    public Ball getClosestYellow(LLResult result) {
+        return getClosest(getYellowBalls(result));
+    }
+
+    /** Closest yellow ball as a field pose straight from an LLResult. Null if none or bad estimate. */
+    public Pose getClosestYellowField(LLResult result, Pose robotPose) {
+        return toFieldPose(getClosestYellow(result), robotPose);
     }
 }
