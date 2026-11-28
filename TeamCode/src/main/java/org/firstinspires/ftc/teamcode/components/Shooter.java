@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.components;
 
 
 import com.arcrobotics.ftclib.controller.PIDFController;
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -15,7 +16,7 @@ public class Shooter {
 
     DcMotorEx shooterL, shooterR;
     Servo gateL, gateR, hood;
-    double openGateL = .5, openGateR = 0.5, closeGateL = 0.34, closeGateR = 0.75;
+    double openGateL = .5, openGateR = 0.5, closeGateL = 0.32, closeGateR = 0.7;
     double P = 0.0055 , I=0.0006 , D=0, F=0.009;
     double currentVelocity;
     double targetVelocity;

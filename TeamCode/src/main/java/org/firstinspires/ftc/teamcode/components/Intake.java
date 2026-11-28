@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.components;
 
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -10,7 +11,7 @@ public class Intake {
 
     DcMotor intake, transfer;
     Servo polliRoller;
-    public double polliUp = .73, polliDown = .32;
+    public double polliUp = .74, polliDown = .33;
 
     public Intake(HardwareMap h) {
         intake = h.get(DcMotorEx.class, "intake");

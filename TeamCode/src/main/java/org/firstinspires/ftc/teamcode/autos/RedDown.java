@@ -16,7 +16,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.core.Charlie;
 
-@Autonomous
+
 public class RedDown extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -68,7 +68,7 @@ public class RedDown extends OpMode {
     public void init() {
         Scheduler.reset();
 
-        Charlie.init(hardwareMap);
+        Charlie.init(hardwareMap, false);
         follower.setPose(start);
         follower.update();
     }

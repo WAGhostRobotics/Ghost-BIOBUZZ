@@ -4,11 +4,11 @@ import com.pedropathing.math.Pose;
 
 public class FieldConstants {
 
-    static Pose BLUE_HIVE_A = new Pose(83.75, 61.75);
-    static Pose BLUE_HIVE_B = new Pose(83.75, 77.75);
+    public static Pose BLUE_HIVE_A = new Pose(84.34, 55.82);
+    public static Pose BLUE_HIVE_B = new Pose(84.34, 84.21);
 
-    static Pose RED_HIVE_A = new Pose(57.75, 61.75);
-    static Pose RED_HIVE_B = new Pose(57.75, 77.75);
+    public static Pose RED_HIVE_A = new Pose(57.82, 55.82);
+    public static Pose RED_HIVE_B = new Pose(57.82, 84.21);
 
 /* field coordinates:
  * BLUE_HIVE_A = (83.75, 61.75)

@@ -8,8 +8,6 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.components.Intake;
-import org.firstinspires.ftc.teamcode.components.Shooter;
 import org.firstinspires.ftc.teamcode.core.Charlie;
 
 @Config
@@ -21,12 +19,13 @@ public class ShooterTest extends OpMode {
     public static double targetVel = 0;
 
     public static double transferSpeed;
+    public static double intakeSpeed;
 
 
     @Override
     public void init() {
 
-        Charlie.init(hardwareMap);
+        Charlie.init(hardwareMap, false);
         shooter.closeGates();
     }
 
@@ -42,8 +41,8 @@ public class ShooterTest extends OpMode {
             shooter.closeGates();
         }
 
-        intake.setIntakeSpeed(0.8);
 
+        intake.setIntakeSpeed(intakeSpeed);
 
         shooter.setHoodPos(hoodPos);
 

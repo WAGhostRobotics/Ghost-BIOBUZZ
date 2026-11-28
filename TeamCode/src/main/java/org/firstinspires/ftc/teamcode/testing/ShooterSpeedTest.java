@@ -18,7 +18,7 @@ public class ShooterSpeedTest extends OpMode {
     @Override
     public void init() {
 
-        Charlie.init(hardwareMap);
+        Charlie.init(hardwareMap, false);
     }
 
     @Override

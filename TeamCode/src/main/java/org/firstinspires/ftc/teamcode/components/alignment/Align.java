@@ -1,12 +1,17 @@
 package org.firstinspires.ftc.teamcode.components.alignment;
 
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import static org.firstinspires.ftc.teamcode.components.alignment.FieldConstants.BLUE_HIVE_A;
 import static org.firstinspires.ftc.teamcode.components.alignment.FieldConstants.BLUE_HIVE_B;
 import static org.firstinspires.ftc.teamcode.components.alignment.FieldConstants.RED_HIVE_A;
 import static org.firstinspires.ftc.teamcode.components.alignment.FieldConstants.RED_HIVE_B;
 import static org.firstinspires.ftc.teamcode.core.Charlie.follower;
 
+import com.pedropathing.api.Paths;
+import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.bosch.BNO055IMU;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -31,8 +36,8 @@ public class Align {
         }
     }
 
-    public void setTargetHive(double robot_y) {
-        if(robot_y < 72.000) {
+    public void setTargetHive() {
+        if(follower.pose().y() < 72.000) {
             targetHive = HIVE_A;
         } else {
             targetHive = HIVE_B;

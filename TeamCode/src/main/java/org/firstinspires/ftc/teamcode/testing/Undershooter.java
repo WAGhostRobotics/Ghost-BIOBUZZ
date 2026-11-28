@@ -25,6 +25,7 @@ public class Undershooter {
         transfer = h.get(DcMotorEx.class, "transfer");
 
         shooterL.setDirection(DcMotorSimple.Direction.REVERSE);
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
         transfer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
