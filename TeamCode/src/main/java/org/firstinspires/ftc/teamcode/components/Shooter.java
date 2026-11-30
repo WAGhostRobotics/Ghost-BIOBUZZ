@@ -1,99 +1,137 @@
 package org.firstinspires.ftc.teamcode.components;
 
-
 import com.arcrobotics.ftclib.controller.PIDFController;
-import com.pedropathing.ivy.Command;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-
 public class Shooter {
+    DcMotorEx flywheelRight, flywheelLeft;
+    Servo gate, hood, turret1,turret2, turret3;
+    double P = 0,I = 0.001,D,F = 0.01;
+    PIDFController flywheelPID;
+    double targetVelocity, currentVelocity, flywheelError, flywheelPower;
 
-    DcMotorEx shooterL, shooterR;
-    Servo gateL, gateR, hood;
-    double openGateL = .5, openGateR = 0.5, closeGateL = 0.32, closeGateR = 0.7;
-    double P = 0.0055 , I=0.0006 , D=0, F=0.009;
-    double currentVelocity;
-    double targetVelocity;
-    public double shooterError;
-    public double power;
-    PIDFController shooterPID;
+    public Shooter(HardwareMap hardwareMap) {
+        flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");
+        flywheelRight = hardwareMap.get(DcMotorEx.class, "right flywheel");
 
-    public Shooter(HardwareMap h) {
+        flywheelLeft.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        shooterL = h.get(DcMotorEx.class, "shooterL");
-        shooterR = h.get(DcMotorEx.class, "shooterR");
-
-        gateL = h.get(Servo.class, "gateL");
-        gateR = h.get(Servo.class, "gateR");
-
-        hood = h.get(Servo.class, "hood");
-
-        shooterR.setDirection(DcMotorSimple.Direction.REVERSE);
-
-        shooterR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterR.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        shooterL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterL.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        shooterPID = new PIDFController(P,I,D,F);
-        shooterPID.setIntegrationBounds(-10000000, 10000000);
-
+        flywheelPID = new PIDFController(P,I,D,F);
+        flywheelPID.setIntegrationBounds(-10000000, 10000000);
         targetVelocity = 0;
+
+        gate = hardwareMap.get(Servo.class, "gate");
+        hood = hardwareMap.get(Servo.class, "hood");
+        turret1 = hardwareMap.get(Servo.class, "turret1");
+        turret2 = hardwareMap.get(Servo.class, "turret2");
+        turret3 = hardwareMap.get(Servo.class, "turret3");
     }
 
-    public void openGates() {
-        gateL.setPosition(openGateL);
-        gateR.setPosition(openGateR);
+    public void setTargetVelocity(double target){
+        targetVelocity = target;
     }
 
-    public void closeGates() {
-        gateL.setPosition(closeGateL);
-        gateR.setPosition(closeGateR);
-    }
-
-    public void setPIDF(double kP, double kI, double kD, double kF){
+    public void setPIDF(double kP, double kI, double kD, double kF) {
         P = kP;
         I = kI;
         D = kD;
         F = kF;
 
-        shooterPID.setPIDF(P,I,D,F);
+        flywheelPID.setPIDF(P,I,D,F);
+    }
+    public double getCurrentVelocity() {
+        return flywheelLeft.getVelocity();
     }
 
-    public double getCurrentVelocity(){
+    public void flywheelUpdate() {
+        currentVelocity = getCurrentVelocity();
+        flywheelError = targetVelocity - currentVelocity;
 
-        return shooterR.getVelocity();
-    }
-    public void setTargetVelocity(double tarV) {
-        targetVelocity = tarV;
-    }
+        flywheelPower = flywheelPID.calculate(0, flywheelError);
 
-    public void shooterUpdate(){
-        currentVelocity = shooterR.getVelocity();
-        shooterError = targetVelocity - currentVelocity;
+        flywheelPower = Range.clip(flywheelPower, -1, 1);
 
-        power = shooterPID.calculate(0,shooterError);
-
-        power = Range.clip(power, -1, 1);
-
-        shooterL.setPower(power);
-        shooterR.setPower(power);
+        flywheelLeft.setPower(flywheelPower);
+        flywheelRight.setPower(flywheelPower);
     }
 
-    public void setShooterPower(double power) {
-        shooterL.setPower(power);
-        shooterR.setPower(power);
+    public double getFlywheelPower() {
+        return flywheelLeft.getPower();
+    }
+
+    public double getFlywheelError() {
+        return flywheelError;
+    }
+
+    public void setGatePos(double pos) {
+        gate.setPosition(pos);
+    }
+    public double getGatePos() {
+        return gate.getPosition();
     }
 
     public void setHoodPos(double pos) {
         hood.setPosition(pos);
     }
-    public double getHoodPos() {return hood.getPosition();}
+
+    public double getHoodPos() {
+        return hood.getPosition();
+    }
+
+    public double getTurret1Pos() {
+        return turret1.getPosition();
+    }
+
+    public double getTurret2Pos() {
+        return turret2.getPosition();
+    }
+
+    public double getTurret3Pos() {
+        return turret3.getPosition();
+    }
+
+    public void setTurret1Pos(double pos) {
+        turret1.setPosition(pos);
+    }
+
+    public void setTurret2Pos(double pos) {
+        turret2.setPosition(pos);
+    }
+
+    public void setTurret3Pos(double pos) {
+        turret3.setPosition(pos);
+    }
+
+    public void rotateTurret() {
+        /**
+         * create an equation that has the turret1 servo position and
+         * the angle that the whole turret is facing as the x and
+         * y of a linear equation
+         *
+         * second servo has the same position
+         *
+         * third servo is the 1-turret1Pos
+         */
+    }
+
+    public double getTurretAngle(double turret1Pos) {
+        return 0;
+        /**
+         * input turret1Pos in the x of the equation to find the degrees of the whole turret
+         */
+    }
+
+    public void alignTurret(double robotX, double robotY, double hiveX, double hiveY) {
+        /**
+         * take the x and y of the robot and the x and y of the target hive and find
+         * the angle using atan2. assing target hive  in shutter camera class
+         */
+    }
+
+
+
 }

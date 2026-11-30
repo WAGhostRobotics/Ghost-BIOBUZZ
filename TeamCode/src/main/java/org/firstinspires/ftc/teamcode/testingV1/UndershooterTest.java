@@ -1,17 +1,8 @@
-package org.firstinspires.ftc.teamcode.testing;
-
-import static org.firstinspires.ftc.teamcode.core.Charlie.intake;
-import static org.firstinspires.ftc.teamcode.core.Charlie.shooter;
+package org.firstinspires.ftc.teamcode.testingV1;
 
 import com.acmerobotics.dashboard.config.Config;
-import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-
-import org.firstinspires.ftc.teamcode.core.Charlie;
-
-@TeleOp
-@Config
 public class UndershooterTest extends OpMode {
     public static double P, I, D, F;
     public static double targetVel = 0, intakeSpeed, transferSpeed;

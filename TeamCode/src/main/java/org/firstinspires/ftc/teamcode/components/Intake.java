@@ -1,46 +1,47 @@
 package org.firstinspires.ftc.teamcode.components;
 
-import com.pedropathing.ivy.Command;
-import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.Servo;
+
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Intake {
+    DcMotorEx intake, transfer;
+    RevColorSensorV3 ball1;
+    // TODO: add brushland distance sensors: ball2, ball3, ball4 and configure them
+    // TODO: add gobilda lights later... maybe assign
 
-    DcMotor intake, transfer;
-    Servo polliRoller;
-    public double polliUp = .74, polliDown = .33;
+    public Intake (HardwareMap hardwareMap) {
+        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        transfer = hardwareMap.get(DcMotorEx.class,"transfer");
 
-    public Intake(HardwareMap h) {
-        intake = h.get(DcMotorEx.class, "intake");
-        transfer = h.get(DcMotorEx.class, "transfer");
+        intake.setDirection(DcMotorEx.Direction.REVERSE);
 
-        polliRoller = h.get(Servo.class,"polliRoller");
-
-        intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        transfer.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        transfer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-        transfer.setDirection(DcMotorSimple.Direction.REVERSE);
+        ball1 = hardwareMap.get(RevColorSensorV3.class, "ball1");
+        // TODO: add init for distace + color sensors
     }
 
-    public void setPolliUp() {
-        polliRoller.setPosition(polliUp);
+    public double getDistanceBall1() {
+        return ball1.getDistance(DistanceUnit.CM);
+    }
+    public boolean detectFirstBall(double threshold) {
+        double distance = getDistanceBall1();
+        return distance > 0 && distance < threshold;
     }
 
-    public void setPolliDown() {
-        polliRoller.setPosition(polliDown);
-    }
-
-    public void setIntakeSpeed(double speed) {
+    public void runIntake(double speed) {
         intake.setPower(speed);
     }
+    public double getIntakePower() {
+       return intake.getPower();
+    }
 
-    public void setTransferSpeed(double speed) {
+    public void runTransfer(double speed) {
         transfer.setPower(speed);
+    }
+
+    public double getTransferPower() {
+        return transfer.getPower();
     }
 }
