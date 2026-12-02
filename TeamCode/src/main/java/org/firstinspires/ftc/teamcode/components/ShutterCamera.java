@@ -1,5 +1,26 @@
 package org.firstinspires.ftc.teamcode.components;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Orientation;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.firstinspires.ftc.teamcode.core.Tomago;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
+import org.firstinspires.ftc.vision.apriltag.AprilTagPoseFtc;
+import org.openftc.apriltag.AprilTagPose;
+
+import java.util.HashMap;
+import java.util.Objects;
+
 public class ShutterCamera {
     /*
     create an object for the shutter camera, and make it recognize the
@@ -25,4 +46,51 @@ public class ShutterCamera {
 
     all methods, no real assignments
      */
+    Limelight3A limelight;
+    GoBildaPinpointDriver odo;
+
+    final HashMap<Integer, Pose3D> AprilTagFieldPos = new HashMap<>(); //fill with all known positions
+    final double[] offsets = new double[]{0.0, 0.0, 0.0}; // fill with the offsets from robot center but the last value is the yaw of the camera
+    final double mountingAngle = 0.0; //replace with mouting angle
+    public ShutterCamera(HardwareMap hardwareMap, GoBildaPinpointDriver odo) {
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight.setPollRateHz(100);
+        limelight.pipelineSwitch(0);
+        limelight.start();
+        this.odo = odo;
+
+    }
+    public double[] getPoseFromLimelight() {
+        Position robotPos = Tomago.position;
+        Orientation robotOrientation = Tomago.orientation;
+        LLResult limelightResult = limelight.getLatestResult();
+
+        double x = 0;
+        double y = 0;
+
+        if (limelightResult.isValid()) {
+            for (LLResultTypes.FiducialResult aprilTag : limelightResult.getFiducialResults()) {
+                int id = aprilTag.getFiducialId();
+                double tagDegX = aprilTag.getTargetXDegrees();
+                double tagDegY = aprilTag.getTargetYDegrees();
+                Position tagPos = Objects.requireNonNull(AprilTagFieldPos.get(id)).getPosition();
+
+                double distance = Math.sqrt(Math.pow(tagPos.x - robotPos.x, 2) + Math.pow(tagPos.y - robotPos.y, 2) + Math.pow(tagPos.z - robotPos.z, 2));
+                x = tagPos.x - (distance * Math.cos(tagDegX + robotOrientation.firstAngle));
+                y = tagPos.y - (distance * Math.sin(tagDegY + robotOrientation.secondAngle));
+
+
+            }
+
+        } else {
+            x = robotPos.x;
+            y = robotPos.y;
+        }
+        Tomago.position.x = x;
+        Tomago.position.y = y; // classes such as position also have to be replaced with an alternative
+
+        return new double[]{x, y};
+
+
+    }
 }
