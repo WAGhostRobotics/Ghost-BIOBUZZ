@@ -4,7 +4,6 @@ public class Constants {
 
     public static double intakeSpeed = 0.8;
     public static double transferSpeed = 1;
-    // TODO: add distance sensor and lights constants
 
     public static double gateOpen = 0.622;
     public static double gateClose = 0.5;

@@ -1,11 +1,21 @@
 package org.firstinspires.ftc.teamcode.components;
 
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A1;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A2;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A3;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B1;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B2;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B3;
+
 import com.arcrobotics.ftclib.controller.PIDFController;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 public class Shooter {
     DcMotorEx flywheelRight, flywheelLeft;
@@ -13,6 +23,8 @@ public class Shooter {
     double P = 0,I = 0.001,D,F = 0.01;
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
+    Pose targetHive;
+    double targetAngle, robotTargetHeading, turret1Pos;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");
@@ -106,32 +118,41 @@ public class Shooter {
         turret3.setPosition(pos);
     }
 
-    public void rotateTurret() {
-        /**
-         * create an equation that has the turret1 servo position and
-         * the angle that the whole turret is facing as the x and
-         * y of a linear equation
-         *
-         * second servo has the same position
-         *
-         * third servo is the 1-turret1Pos
-         */
+    public void setTargetHive(double robotX, double robotY) {
+        if(robotY < 72.000) {
+            if(robotX<46.75) targetHive = HIVE_A3;
+            else if(robotX>=46.75 && robotX <=94.75) targetHive = HIVE_A2;
+            else if(robotX > 94.75) targetHive = HIVE_A1;
+        } else {
+            if(robotX<46.75) targetHive = HIVE_B3;
+            else if(robotX >=46.75 && robotX <= 94.75) targetHive = HIVE_B2;
+            else if(robotX > 94.75) targetHive = HIVE_B1;
+        }
     }
 
-    public double getTurretAngle(double turret1Pos) {
-        return 0;
-        /**
-         * input turret1Pos in the x of the equation to find the degrees of the whole turret
-         */
+    public void rotateTurret(double robotX, double robotY, double robotHeading) {
+        robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotY,
+                                            targetHive.x() - robotX));   // degrees
+
+        targetAngle = robotTargetHeading - (Math.toDegrees(robotHeading));
+        targetAngle = ((targetAngle % 360) + 360) % 360;
+
+        turret1Pos = (-0.00225111*targetAngle) + 0.9166;
+
+        turret1.setPosition(turret1Pos);
+        turret2.setPosition(turret1Pos);
+        turret3.setPosition(1-turret1Pos);
     }
 
-    public void alignTurret(double robotX, double robotY, double hiveX, double hiveY) {
-        /**
-         * take the x and y of the robot and the x and y of the target hive and find
-         * the angle using atan2. assing target hive  in shutter camera class
-         */
+    public double getRobotTargetHeading() {
+        return robotTargetHeading;
     }
 
+    public double getTurretAngle() {
+        return targetAngle;
+    }
 
-
+    public double getTargetTurretPos() {
+        return turret1Pos;
+    }
 }

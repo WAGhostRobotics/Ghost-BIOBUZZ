@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.testingV2;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -7,18 +8,21 @@ import com.qualcomm.robotcore.hardware.I2cDeviceSynchSimple;
 
 
 @TeleOp
+@Config
 public class ConfigureColorRangefinder extends LinearOpMode {
+
+    double pin1UpperBound = 7;
+    double pin0UpperBound = 154.2;
     @Override
     public void runOpMode() throws InterruptedException {
         ColorRangefinder crf = new ColorRangefinder(hardwareMap.get(RevColorSensorV3.class, "Color"));
         waitForStart();
-        /* Using this example configuration, you can detect both artifact colors based on which pin is reading true:
-            pin0 --> purple
-            pin1 --> green */
-        crf.setPin0Digital(ColorRangefinder.DigitalMode.HSV, 160 / 360.0 * 255, 190 / 360.0 * 255); // purple
-        crf.setPin0DigitalMaxDistance(ColorRangefinder.DigitalMode.HSV, 10); // 10mm or closer requirement
-        crf.setPin1Digital(ColorRangefinder.DigitalMode.HSV, 110 / 360.0 * 255, 140 / 360.0 * 255); // green
-        crf.setPin1DigitalMaxDistance(ColorRangefinder.DigitalMode.HSV, 10); // 10mm or closer requirement
+         /* Distance-only digital configuration (both pins must be set):
+            pin0 --> true when an object is 0-20 mm away
+            pin1 --> true when an object is 0-40 mm away */
+        crf.setPin0Digital(ColorRangefinder.DigitalMode.DISTANCE, 0, pin0UpperBound);
+        crf.setPin1Digital(ColorRangefinder.DigitalMode.DISTANCE, 0, pin1UpperBound);
+
     }
 }
 

@@ -74,5 +74,12 @@ public class InterpolationTest extends OpMode {
         telemetry.addData("gate pos: ", s.getGatePos());
         telemetry.addData("hood pos: ", s.getHoodPos());
         telemetry.update();
+
+
+        // 0 is .916
+        // 90 is .714
+        // 180 is .512
+        // 270 is .31
+        // 360 is .105
     }
 }

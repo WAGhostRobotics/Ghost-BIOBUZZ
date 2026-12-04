@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import static org.firstinspires.ftc.teamcode.components.Constants.gateClose;
 import static org.firstinspires.ftc.teamcode.components.Constants.intakeSpeed;
 import static org.firstinspires.ftc.teamcode.components.Constants.transferSpeed;
 
@@ -21,6 +22,8 @@ public class RedMain extends OpMode {
     Shooter shooter;
     Follower follower;
 
+    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
+
     Pose robotPose;
 
     @Override
@@ -28,11 +31,14 @@ public class RedMain extends OpMode {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
         follower = Constants.create(hardwareMap);
+
+        shooter.setGatePos(gateClose);
     }
 
     @Override
     public void start() {
-
+        follower.setPose(cornerPose);
+        follower.update();
     }
 
     @Override
@@ -41,26 +47,39 @@ public class RedMain extends OpMode {
         robotPose = follower.pose();
 
         DrivePowers powers = ManualDrive.fieldCentric(
+            -gamepad1.left_stick_y,
             -gamepad1.left_stick_x,
-            gamepad1.left_stick_y,
             -gamepad1.right_stick_x,
             follower.pose().heading()
-    );
+            );
 
         follower.manual(powers);
+
+//        ManualDrive.driveOrHold(follower, powers);
         follower.update();
 
-        if(gamepad1.right_trigger > 0.02) {
-            intake.runIntake(intakeSpeed);
-        } else {
-            intake.runIntake(0);
-        }
+        intake.automaticIntake(intakeSpeed, transferSpeed);
 
-        if(gamepad1.right_trigger > 0.02 && gamepad1.left_trigger > 0.02) {
-            intake.runTransfer(transferSpeed);
-        } else {
-            intake.runTransfer(0);
-        }
+            shooter.setTargetHive(robotPose.x(), robotPose.y());
+            shooter.rotateTurret(robotPose.x(), robotPose.y(), robotPose.heading());
+
+
+
+
+
+        telemetry.addData("one ball: ", intake.detectFirstBall());
+        telemetry.addData("two ball: ", intake.detectSecondBall());
+        telemetry.addData("three ball: ", intake.detectThirdBall());
+        telemetry.addData("four ball: ", intake.detectFourthBall());
+        telemetry.addData("intake speed", intake.getIntakePower());
+        telemetry.addData("turret 1 pos: ", shooter.getTurret1Pos());
+        telemetry.addData("turret 2 pos: ", shooter.getTurret2Pos());
+        telemetry.addData("turret 3 pos: ", shooter.getTurret3Pos());
+        telemetry.addData("robot target heading ", shooter.getRobotTargetHeading());
+        telemetry.addData("turret target angle: ", shooter.getTurretAngle());
+        telemetry.addData("target turret position: ", shooter.getTargetTurretPos());
+        telemetry.addData("robot heading: ", Math.toDegrees(robotPose.heading()));
+        telemetry.update();
 
     }
 }

@@ -10,7 +10,6 @@ import org.firstinspires.ftc.teamcode.components.Intake;
 @TeleOp(group = "testing", name = "rev distance sensor test")
 public class revDistTest extends OpMode {
     Intake i;
-    public static double threshhold;
 
     @Override
     public void init() {
@@ -21,7 +20,6 @@ public class revDistTest extends OpMode {
     public void loop() {
 
         telemetry.addData("distance ball 1: " ,i.getDistanceBall1());
-        telemetry.addData("detecting first ball: ", i.detectFirstBall(threshhold));
         telemetry.update();
     }
 }
