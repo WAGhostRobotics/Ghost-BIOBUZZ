@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -18,8 +19,12 @@ public class Intake {
     DigitalChannel pin6, pin7, pin5, pin4, pin2, pin3;
     GoBildaPrismDriver prism;
 
+    Servo flower;
+
     private Color currentColor = null;
     private boolean firstBallPresent = false;
+
+    double flowerUp = 0.73, flowerDown = 0.21;
 
     public Intake (HardwareMap hardwareMap) {
         intake = hardwareMap.get(DcMotorEx.class, "intake");
@@ -37,6 +42,23 @@ public class Intake {
 
         prism = hardwareMap.get(GoBildaPrismDriver.class, "prism");
         prism.setStripLength(24);
+
+        flower = hardwareMap.get(Servo.class, "flower");
+    }
+
+    private void setPrismColor(Color c) {
+        if (c == currentColor) return;
+        prism.insertAndUpdateAnimation(
+                GoBildaPrismDriver.LayerHeight.LAYER_0,
+                new PrismAnimations.Solid(c));
+        currentColor = c;
+    }
+    public void setFlowerUp() {
+        flower.setPosition(flowerUp);
+    }
+
+    public void setFlowerDown() {
+        flower.setPosition(flowerDown);
     }
 
     public double getDistanceBall1() {
@@ -81,39 +103,46 @@ public class Intake {
         return transfer.getPower();
     }
 
-    //2800 milliamps
-    // 36
+    public boolean intakeFull() {
+        return detectFirstBall() && detectSecondBall() && detectThirdBall() && detectFourthBall();
+    }
 
-    public void automaticIntake(double intakePwr, double transferPwr) {
+    public double automaticIntake(boolean[] results) {
+        int trueCount = 0;
 
-        if (!detectFirstBall() && !detectSecondBall() && !detectThirdBall() && !detectFourthBall()) {
-            runIntake(intakePwr);
-            runTransfer(transferPwr);
-            setPrismColor(Color.WHITE);
-        } else if(detectFirstBall() && !detectSecondBall() && !detectThirdBall() && !detectFourthBall()) {
-            runIntake(intakePwr);
-            runTransfer(transferPwr);
-            setPrismColor(Color.DEEP_PURPLE);
-        } else if(detectFirstBall() && detectSecondBall() && !detectThirdBall() && !detectFourthBall()) {
-            runIntake(intakePwr);
-            runTransfer(0);
-            setPrismColor(Color.ORCHID);
-        } else if (detectFirstBall() && detectSecondBall() && detectThirdBall() && !detectFourthBall()) {
-            runIntake(intakePwr);
-            runTransfer(0);
-            setPrismColor(Color.BRONZE);
-        } else if (detectFirstBall() && detectSecondBall() && detectThirdBall() && detectFourthBall()) {
-            runIntake(0);
-            runTransfer(0);
-            setPrismColor(Color.GOLD);
+        for (int i = 0; i < 4; i++) {
+            if (results[i]) {
+                trueCount++;
+            }
+        }
+
+        if (trueCount == 4) {
+            return 0;
+        }
+        return 0.8;
+    }
+
+    public double automaticTransfer(boolean[] results) {
+        int trueCount = 0;
+
+        for (int i = 0; i < 4; i++) {
+            if (results[i]) {
+                trueCount++;
+            }
+        }
+
+        switch(trueCount) {
+            case 2:
+            case 3:
+            case 4:
+                return 0;
+            default:
+                return 0.8;
         }
     }
 
-    private void setPrismColor(Color c) {
-        if (c == currentColor) return;
-        prism.insertAndUpdateAnimation(
-                GoBildaPrismDriver.LayerHeight.LAYER_0,
-                new PrismAnimations.Solid(c));
-        currentColor = c;
-    }
+
+
+
+
 }

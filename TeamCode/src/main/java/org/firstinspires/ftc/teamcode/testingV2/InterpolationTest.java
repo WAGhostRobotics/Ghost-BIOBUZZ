@@ -1,11 +1,14 @@
 package org.firstinspires.ftc.teamcode.testingV2;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.components.Intake;
 import org.firstinspires.ftc.teamcode.components.Shooter;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Config
 @TeleOp(group = "testing", name = "Interpolation test")
@@ -19,6 +22,10 @@ public class InterpolationTest extends OpMode {
 
     public static boolean gateOpen = false;
 
+    Follower follower;
+
+    Pose robotPose;
+
     // hood pos 0.622
 
     @Override
@@ -28,16 +35,21 @@ public class InterpolationTest extends OpMode {
         targetVelocity = 0;
         intakeSpd = 0;
         transferSpd = 0;
+
+        follower = Constants.create(hardwareMap);
+
     }
 
     @Override
     public void loop() {
 
+        robotPose = follower.pose();
+
         if(gateOpen) {
-            s.setGatePos(0.685);
+            s.setGatePos(0.4);
         }
         if(!gateOpen) {
-            s.setGatePos(0.5);
+            s.setGatePos(0.7);
         }
 
         s.setHoodPos(hoodPos);
@@ -73,13 +85,8 @@ public class InterpolationTest extends OpMode {
         telemetry.addData("transfer power: ", intake.getTransferPower());
         telemetry.addData("gate pos: ", s.getGatePos());
         telemetry.addData("hood pos: ", s.getHoodPos());
+
         telemetry.update();
 
-
-        // 0 is .916
-        // 90 is .714
-        // 180 is .512
-        // 270 is .31
-        // 360 is .105
     }
 }

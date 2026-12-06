@@ -20,11 +20,13 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 public class Shooter {
     DcMotorEx flywheelRight, flywheelLeft;
     Servo gate, hood, turret1,turret2, turret3;
-    double P = 0,I = 0.001,D,F = 0.01;
+    double P = 0.004,I = 0.00005,D,F = 0.01;
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
     Pose targetHive;
     double targetAngle, robotTargetHeading, turret1Pos;
+
+    double openGate = 0.48, closeGate = 0.7;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");
@@ -71,6 +73,11 @@ public class Shooter {
         flywheelRight.setPower(flywheelPower);
     }
 
+    public void setFlywheelSpeed(double power) {
+        flywheelLeft.setPower(power);
+        flywheelRight.setPower(power);
+    }
+
     public double getFlywheelPower() {
         return flywheelLeft.getPower();
     }
@@ -81,6 +88,14 @@ public class Shooter {
 
     public void setGatePos(double pos) {
         gate.setPosition(pos);
+    }
+
+    public void setOpenGate() {
+        gate.setPosition(openGate);
+    }
+
+    public void setCloseGate() {
+        gate.setPosition(closeGate);
     }
     public double getGatePos() {
         return gate.getPosition();
@@ -130,6 +145,10 @@ public class Shooter {
         }
     }
 
+    public Pose getTargetHive() {
+        return targetHive;
+    }
+
     public void rotateTurret(double robotX, double robotY, double robotHeading) {
         robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotY,
                                             targetHive.x() - robotX));   // degrees
@@ -137,7 +156,7 @@ public class Shooter {
         targetAngle = robotTargetHeading - (Math.toDegrees(robotHeading));
         targetAngle = ((targetAngle % 360) + 360) % 360;
 
-        turret1Pos = (-0.00225111*targetAngle) + 0.9166;
+        turret1Pos = (-0.00224444*targetAngle) + 0.9044;
 
         turret1.setPosition(turret1Pos);
         turret2.setPosition(turret1Pos);
@@ -155,4 +174,9 @@ public class Shooter {
     public double getTargetTurretPos() {
         return turret1Pos;
     }
+
+    public double getDistanceToTargetHive(Pose robotPose) {
+        return robotPose.distance(targetHive);
+    }
+
 }
