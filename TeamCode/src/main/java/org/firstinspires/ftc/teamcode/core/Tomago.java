@@ -7,6 +7,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Orientation;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.components.Intake;
 import org.firstinspires.ftc.teamcode.components.Shooter;
+import org.firstinspires.ftc.teamcode.components.ShooterLUT;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 public class Tomago {
@@ -15,6 +16,8 @@ public class Tomago {
     public static Follower follower;
     public static Shooter shooter;
 
+    public static ShooterLUT interpolation;
+
     public static Position position;
     public static Orientation orientation;
 
@@ -22,5 +25,6 @@ public class Tomago {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
         follower = Constants.create(hardwareMap);
+        interpolation = new ShooterLUT();
     }
 }

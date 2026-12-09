@@ -6,6 +6,7 @@ import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A3;
 import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B1;
 import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B2;
 import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B3;
+import static org.firstinspires.ftc.teamcode.core.Tomago.follower;
 
 import com.arcrobotics.ftclib.gamepad.GamepadEx;
 import com.arcrobotics.ftclib.gamepad.GamepadKeys;
@@ -21,47 +22,40 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.components.Intake;
 import org.firstinspires.ftc.teamcode.components.Shooter;
 import org.firstinspires.ftc.teamcode.components.ShooterLUT;
+import org.firstinspires.ftc.teamcode.core.Tomago;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
 public class Main extends OpMode {
-    Follower follower;
+
     Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
     Pose robotPose;
-    ToggleButtonReader resetHeadingButton, flowerButton, shootingButton, resetIntakeButton;
-    ShooterLUT interpolation;
-
+    ToggleButtonReader resetHeadingButton, flowerButton, resetIntakeButton;
     int[] total = new int[4];
     double[] average = new double[4];
     boolean[] result = new boolean[4];
     int sensorReadingCount = 0;
-    ElapsedTime distanceSensorTimer, gateOpenTimer;
-    Intake intake;
+    ElapsedTime distanceSensorTimer, gateOpenTimer, outtakeTimer;
     double intakeSpeed, transferSpeed;
-    Shooter shooter;
-    Pose targetHive;
-//    double P = 0.008, I = 0, D = 0, F = 0.01;
     boolean isFlowerUp = true;
-
     double distance, targetVelocity;
-
     boolean flywheelReady = false;   // set once the error first drops to <= 20, cleared by X
-
     enum ShotState { IDLE, SPINNING_UP, GATE_OPENING, FEEDING }
     ShotState shotState = ShotState.IDLE;
 
     @Override
     public void init() {
-        follower = Constants.create(hardwareMap);
+
+        Tomago.init(hardwareMap);
+
         resetHeadingButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.B);
         flowerButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.RIGHT_BUMPER);
-//        shootingButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.LEFT_BUMPER);
         resetIntakeButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.X);
+
+
         distanceSensorTimer = new ElapsedTime();
         gateOpenTimer = new ElapsedTime();
-        intake = new Intake(hardwareMap);
-        shooter = new Shooter(hardwareMap);
-        interpolation = new ShooterLUT();
+        outtakeTimer = new ElapsedTime();
     }
 
     @Override
@@ -70,11 +64,11 @@ public class Main extends OpMode {
         follower.update();
 
         distanceSensorTimer.reset();
-        shooter.setCloseGate();
+        Tomago.shooter.setCloseGate();
 
-        intake.setFlowerUp();
+        Tomago.intake.setFlowerUp();
 
-        shooter.setHoodPos(0.62);
+        Tomago.shooter.setHoodPos(0.62);
     }
 
     @Override
@@ -111,16 +105,16 @@ public class Main extends OpMode {
          * in the intake class.
          */
 
-        if (intake.detectFirstBall()) {
+        if (Tomago.intake.detectFirstBall()) {
             total[0] += 1;
         }
-        if (intake.detectSecondBall()) {
+        if (Tomago.intake.detectSecondBall()) {
             total[1] += 1;
         }
-        if (intake.detectThirdBall()) {
+        if (Tomago.intake.detectThirdBall()) {
             total[2] += 1;
         }
-        if (intake.detectFourthBall()) {
+        if (Tomago.intake.detectFourthBall()) {
             total[3] += 1;
         }
         sensorReadingCount++;
@@ -132,8 +126,8 @@ public class Main extends OpMode {
                 result[i] = average[i] >= 0.5;
             }
 
-            intakeSpeed = intake.automaticIntake(result);
-            transferSpeed = intake.automaticTransfer(result);
+            intakeSpeed = Tomago.intake.automaticIntake(result);
+            transferSpeed = Tomago.intake.automaticTransfer(result);
 
             for (int i = 0; i < 4; i++) {
                 total[i] = 0;
@@ -142,8 +136,8 @@ public class Main extends OpMode {
             distanceSensorTimer.reset();
         }
 
-        intake.runIntake(intakeSpeed);
-        intake.runTransfer(transferSpeed);
+        Tomago.intake.runIntake(intakeSpeed);
+        Tomago.intake.runTransfer(transferSpeed);
 
         /**
          * this is a continuation of the intake code but adds fail-safe which
@@ -154,16 +148,20 @@ public class Main extends OpMode {
          */
 
         if (gamepad1.left_trigger > 0.02) {
-            intake.runIntake(-0.8);
-            intake.runTransfer(0);
+            outtakeTimer.reset();
+
+            if(outtakeTimer.milliseconds() < 600) {
+                Tomago.intake.runIntake(-0.8);
+                Tomago.intake.runTransfer(0);
+            }
         }
 
         if (flowerButton.wasJustPressed()) {
             if (isFlowerUp) {
-                intake.setFlowerDown();
+                Tomago.intake.setFlowerDown();
                 isFlowerUp = false;
             } else {
-                intake.setFlowerUp();
+                Tomago.intake.setFlowerUp();
                 isFlowerUp = true;
             }
         }
@@ -200,23 +198,15 @@ public class Main extends OpMode {
 
             /** first set up the target turret angle and the target velocity */
 
-            if (robotPose.y() < 72.000) {
-                if (robotPose.x() < 46.75) targetHive = HIVE_A3;
-                else if (robotPose.x() <= 94.75) targetHive = HIVE_A2;
-                else targetHive = HIVE_A1;
-            } else {
-                if (robotPose.x() < 46.75) targetHive = HIVE_B3;
-                else if (robotPose.x() <= 94.75) targetHive = HIVE_B2;
-                else targetHive = HIVE_B1;
-            }
+            Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
 
-            distance = robotPose.distance(targetHive);
-            targetVelocity = interpolation.getVelocity(distance);
-            shooter.setTargetVelocity(targetVelocity);
+            distance = robotPose.distance(Tomago.shooter.getTargetHive());
+            targetVelocity = Tomago.interpolation.getVelocity(distance);
+            Tomago.shooter.setTargetVelocity(targetVelocity);
 
-            /** then implement the methods to run the turret and flywheel*/
+            /** then implement the methods to run flywheel*/
 
-            shooter.flywheelUpdate();
+            Tomago.shooter.flywheelUpdate();
         }
 
         /**
@@ -229,48 +219,35 @@ public class Main extends OpMode {
          */
         // Check the error until it first drops to <= 20; from then on the flywheel
         // counts as ready (even if the speed wobbles a little) until X is pressed.
-        if (shotState == ShotState.SPINNING_UP && Math.abs(shooter.getFlywheelError()) <= 20) {
+        if (shotState == ShotState.SPINNING_UP && Math.abs(Tomago.shooter.getFlywheelError()) <= 20) {
             flywheelReady = true;
         }
-
-//        shootingButton.readValue();
 
         switch (shotState) {
             case SPINNING_UP:
                 if (flywheelReady && gamepad1.right_trigger > 0.02) {
-                    shooter.setOpenGate();
+                    Tomago.shooter.setOpenGate();
+                    Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
                     gateOpenTimer.reset();          // reset ONCE, when the gate opens
                     shotState = ShotState.GATE_OPENING;
-
-                    double robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotPose.y(),
-                            targetHive.x() - robotPose.x()));   // degrees
-
-                    double targetAngle = robotTargetHeading - (Math.toDegrees(robotPose.heading()));
-                    targetAngle = ((targetAngle % 360) + 360) % 360;
-
-                    double turret1Pos = (-0.00224444 * targetAngle) + 0.9044;
-
-                    shooter.setTurret1Pos(turret1Pos);
-                    shooter.setTurret2Pos(turret1Pos);
-                    shooter.setTurret3Pos(1 - turret1Pos);
                 }
                 break;
             case GATE_OPENING:
                 if (gateOpenTimer.milliseconds() > 500) shotState = ShotState.FEEDING;
                 break;
             case FEEDING:
-                intake.runIntake(0.63);
-                intake.runTransfer(0.63);
+                Tomago.intake.runIntake(0.63);
+                Tomago.intake.runTransfer(0.63);
                 break;
             default:
                 break;
         }
 
         if (shotState != ShotState.IDLE && resetIntakeButton.wasJustPressed()) {
-            intake.runIntake(intakeSpeed);
-            intake.runTransfer(transferSpeed);
-            shooter.setCloseGate();
-            shooter.setFlywheelSpeed(0);
+            Tomago.intake.runIntake(intakeSpeed);
+            Tomago.intake.runTransfer(transferSpeed);
+            Tomago.shooter.setCloseGate();
+            Tomago. shooter.setFlywheelSpeed(0);
             shotState = ShotState.IDLE;         // back to idle; turret holds its last position
             flywheelReady = false;
         }
@@ -280,12 +257,12 @@ public class Main extends OpMode {
 
         telemetry.addData("robot distance", distance);
         telemetry.addData("target velocity: ", targetVelocity);
-        telemetry.addData("current velocity:", shooter.getCurrentVelocity());
-        telemetry.addData("error", shooter.getFlywheelError());
+        telemetry.addData("current velocity:", Tomago.shooter.getCurrentVelocity());
+        telemetry.addData("error", Tomago.shooter.getFlywheelError());
 
         telemetry.addData("gate timer: ", gateOpenTimer.milliseconds());
 
-        telemetry.addData("gate pos: ", shooter.getGatePos());
+        telemetry.addData("gate pos: ", Tomago.shooter.getGatePos());
         telemetry.addData("shot state", shotState);
         telemetry.addData("flywheel ready", flywheelReady);
         telemetry.update();
