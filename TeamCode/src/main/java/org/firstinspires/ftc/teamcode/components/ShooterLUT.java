@@ -22,9 +22,6 @@ public class ShooterLUT {
         velocity.add(60.8114, 2240);
         velocity.add(70.29, 2220);
 
-
-
-//        hoodAngle.createLUT();
         velocity.createLUT();
     }
 
@@ -34,12 +31,5 @@ public class ShooterLUT {
         }
         return velocity.get(distance);
     }
-
-//    public static double getHoodAngle(double distance) {
-//        if (distance > 59.81 || distance < 36.24) {
-//            return 1360;
-//        }
-//        return hoodAngle.get(distance);
-//    }
 
 }

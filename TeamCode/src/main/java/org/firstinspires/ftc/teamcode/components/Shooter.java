@@ -29,6 +29,11 @@ public class Shooter {
     public double openGate = 0.48;
     double closeGate = 0.7;
 
+    private double lastCommandedTurretPos = -1.0;
+    private double currentSmoothedPos = 0.5;
+    private static final double TURRET_DEADBAND = 0.003;   // ~1.3 degrees; prevents micro-buzzing current draw
+    private static final double MAX_STEP_PER_LOOP = 0.04;
+
     public Shooter(HardwareMap hardwareMap) {
         flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");
         flywheelRight = hardwareMap.get(DcMotorEx.class, "right flywheel");
@@ -151,17 +156,41 @@ public class Shooter {
     }
 
     public void rotateTurret(double robotX, double robotY, double robotHeading) {
-        robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotY,
-                                            targetHive.x() - robotX));   // degrees
+        if (targetHive == null) return;
 
-        targetAngle = robotTargetHeading - (Math.toDegrees(robotHeading));
+        robotTargetHeading = Math.toDegrees(Math.atan2(
+                targetHive.y() - robotY,
+                targetHive.x() - robotX));
+
+        targetAngle = robotTargetHeading - Math.toDegrees(robotHeading);
         targetAngle = ((targetAngle % 360) + 360) % 360;
 
-        turret1Pos = (-0.00224444*targetAngle) + 0.9044;
+        double rawTargetPos = (-0.00224444 * targetAngle) + 0.9044;
+        rawTargetPos = Range.clip(rawTargetPos, 0.05, 0.95);
 
-        turret1.setPosition(turret1Pos);
-        turret2.setPosition(turret1Pos);
-        turret3.setPosition(1-turret1Pos);
+        // Initialize smoothed position on first call
+        if (lastCommandedTurretPos < 0) {
+            currentSmoothedPos = rawTargetPos;
+        }
+
+        // Slew-rate limit: prevents sudden current slam when crossing 0/360 degrees
+        double delta = rawTargetPos - currentSmoothedPos;
+        if (Math.abs(delta) > MAX_STEP_PER_LOOP) {
+            currentSmoothedPos += Math.copySign(MAX_STEP_PER_LOOP, delta);
+        } else {
+            currentSmoothedPos = rawTargetPos;
+        }
+
+        turret1Pos = currentSmoothedPos;
+
+        // Only write to the Servo Hub if the turret actually needs to move beyond the deadband
+        if (Math.abs(turret1Pos - lastCommandedTurretPos) >= TURRET_DEADBAND) {
+            turret1.setPosition(turret1Pos);
+            turret2.setPosition(turret1Pos);
+            turret3.setPosition(1.0 - turret1Pos);
+
+            lastCommandedTurretPos = turret1Pos;
+        }
     }
 
     public double getRobotTargetHeading() {
@@ -178,6 +207,14 @@ public class Shooter {
 
     public double getDistanceToTargetHive(Pose robotPose) {
         return robotPose.distance(targetHive);
+    }
+
+    public void resetTurretSmoothing() {
+        lastCommandedTurretPos = -1.0;
+    }
+
+    public void resetPID() {
+        flywheelPID.reset();
     }
 
 }

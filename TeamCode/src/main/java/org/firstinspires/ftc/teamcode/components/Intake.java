@@ -40,6 +40,13 @@ public class Intake {
         pin2 = hardwareMap.digitalChannel.get("pin2");
         pin3 = hardwareMap.digitalChannel.get("pin3");
 
+        pin0.setMode(DigitalChannel.Mode.INPUT);
+        pin1.setMode(DigitalChannel.Mode.INPUT);
+        pin2.setMode(DigitalChannel.Mode.INPUT);
+        pin3.setMode(DigitalChannel.Mode.INPUT);
+        pin4.setMode(DigitalChannel.Mode.INPUT);
+        pin5.setMode(DigitalChannel.Mode.INPUT);
+
         prism = hardwareMap.get(GoBildaPrismDriver.class, "prism");
         prism.setStripLength(24);
 
@@ -140,9 +147,5 @@ public class Intake {
                 return 0.8;
         }
     }
-
-
-
-
 
 }
