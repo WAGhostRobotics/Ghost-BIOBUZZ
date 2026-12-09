@@ -28,38 +28,40 @@ public class Main extends OpMode {
     Follower follower;
     Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
     Pose robotPose;
-    ToggleButtonReader resetHeadingButton, flowerButton;
+    ToggleButtonReader resetHeadingButton, flowerButton, shootingButton, resetIntakeButton;
     ShooterLUT interpolation;
 
-    int [] total = new int[4];
-    double [] average = new double[4];
-    boolean [] result = new boolean [4];
+    int[] total = new int[4];
+    double[] average = new double[4];
+    boolean[] result = new boolean[4];
     int sensorReadingCount = 0;
-    ElapsedTime distanceSensorTimer, gateOpenTimer, shootTimer;
+    ElapsedTime distanceSensorTimer, gateOpenTimer;
     Intake intake;
     double intakeSpeed, transferSpeed;
     Shooter shooter;
     Pose targetHive;
-    double P = 0.004,I = 0.00005,D=0,F = 0.01;
+//    double P = 0.008, I = 0, D = 0, F = 0.01;
     boolean isFlowerUp = true;
 
     double distance, targetVelocity;
 
-    boolean readyToShoot = false;
+    boolean flywheelReady = false;   // set once the error first drops to <= 20, cleared by X
+
+    enum ShotState { IDLE, SPINNING_UP, GATE_OPENING, FEEDING }
+    ShotState shotState = ShotState.IDLE;
 
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
         resetHeadingButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.B);
         flowerButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.RIGHT_BUMPER);
+//        shootingButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.LEFT_BUMPER);
+        resetIntakeButton = new ToggleButtonReader(new GamepadEx(gamepad1), GamepadKeys.Button.X);
         distanceSensorTimer = new ElapsedTime();
         gateOpenTimer = new ElapsedTime();
-        shootTimer = new ElapsedTime();
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
         interpolation = new ShooterLUT();
-
-        intake.setFlowerUp();
     }
 
     @Override
@@ -68,9 +70,11 @@ public class Main extends OpMode {
         follower.update();
 
         distanceSensorTimer.reset();
-
-        shooter.setPIDF(P,I,D,F);
         shooter.setCloseGate();
+
+        intake.setFlowerUp();
+
+        shooter.setHoodPos(0.62);
     }
 
     @Override
@@ -86,15 +90,15 @@ public class Main extends OpMode {
         robotPose = follower.pose();
 
         DrivePowers powers = ManualDrive.fieldCentric(
-            -gamepad1.left_stick_y,
-            -gamepad1.left_stick_x,
-            -gamepad1.right_stick_x,
-            follower.pose().heading()
-            );
+                -gamepad1.left_stick_y,
+                -gamepad1.left_stick_x,
+                -gamepad1.right_stick_x,
+                follower.pose().heading()
+        );
 
         follower.manual(powers);
 
-        if(resetHeadingButton.wasJustPressed()) {
+        if (resetHeadingButton.wasJustPressed()) {
             follower.setPose(cornerPose);
         }
         resetHeadingButton.readValue();
@@ -107,20 +111,23 @@ public class Main extends OpMode {
          * in the intake class.
          */
 
-        if(intake.detectFirstBall()) {
+        if (intake.detectFirstBall()) {
             total[0] += 1;
-        } if(intake.detectSecondBall()) {
+        }
+        if (intake.detectSecondBall()) {
             total[1] += 1;
-        } if(intake.detectThirdBall()) {
+        }
+        if (intake.detectThirdBall()) {
             total[2] += 1;
-        } if(intake.detectFourthBall()) {
+        }
+        if (intake.detectFourthBall()) {
             total[3] += 1;
         }
-        sensorReadingCount ++;
+        sensorReadingCount++;
 
-        if(distanceSensorTimer.milliseconds() >= 30) {
-            for(int i = 0; i < 4; i++) {
-                average[i] = (double) total[i]/sensorReadingCount;
+        if (distanceSensorTimer.milliseconds() >= 30) {
+            for (int i = 0; i < 4; i++) {
+                average[i] = (double) total[i] / sensorReadingCount;
 
                 result[i] = average[i] >= 0.5;
             }
@@ -128,7 +135,7 @@ public class Main extends OpMode {
             intakeSpeed = intake.automaticIntake(result);
             transferSpeed = intake.automaticTransfer(result);
 
-            for(int i = 0; i < 4; i++) {
+            for (int i = 0; i < 4; i++) {
                 total[i] = 0;
             }
             sensorReadingCount = 0;
@@ -146,13 +153,13 @@ public class Main extends OpMode {
          * intake something that we were not supposed to.
          */
 
-        if(gamepad1.left_trigger > 0.02) {
+        if (gamepad1.left_trigger > 0.02) {
             intake.runIntake(-0.8);
             intake.runTransfer(0);
         }
 
-        if(flowerButton.wasJustPressed()) {
-            if(isFlowerUp) {
+        if (flowerButton.wasJustPressed()) {
+            if (isFlowerUp) {
                 intake.setFlowerDown();
                 isFlowerUp = false;
             } else {
@@ -164,27 +171,43 @@ public class Main extends OpMode {
         flowerButton.readValue();
 
         /**
-         * this is the code for the shooter. The logic is that when there are
-         * 4 balls in the shooter, the turret will automatically align with
+         * this is the code for the shooter. The logic is that when there is
+         * 1 ball in the shooter, the turret will automatically align with
          * the goal the flywheel will start to spin. then, the driver has to
-         * push a button to open the servo gate. after 20 milliseconds,
-         * the intake and transfer will start to run and will run for 1 second.
+         * push a button to open the servo gate. Only if the flywheel error is under 20
+         * and the openServoGate is pushed, will the gate open. after 500 milliseconds of the gate opening,
+         * the intake and transfer will start to run and will run indefinitely.
          *
-         * after that timer is over, the intake will return back to its automatic intake version
+         * after restart button is pressed, the intake will return back to its
+         * automatic intake version, the gate will close, the flywheel power will be 0,
+         * and the turret will not be aiming. The shooter is then back in its idle
+         * state, so it starts aiming again as soon as there is at least 1 ball.
          */
 
-        if(intake.intakeFull()) {
+        boolean ballPresent = result[0] || result[1] || result[2] || result[3];
+
+
+        // From IDLE, start aiming + spin-up as soon as there is at least 1 ball.
+        // The shooting button is only used to open the gate.
+        if (shotState == ShotState.IDLE && ballPresent) {
+            shotState = ShotState.SPINNING_UP;
+        }
+
+        // While a shot is active, keep aiming and keep the flywheel PID running EVERY loop,
+        // even after balls start leaving.
+
+        if (shotState != ShotState.IDLE) {
 
             /** first set up the target turret angle and the target velocity */
 
-            if(robotPose.y() < 72.000) {
-                if(robotPose.x()<46.75) targetHive = HIVE_A3;
-                else if(robotPose.x()>=46.75 && robotPose.x() <=94.75) targetHive = HIVE_A2;
-                else if(robotPose.x() > 94.75) targetHive = HIVE_A1;
+            if (robotPose.y() < 72.000) {
+                if (robotPose.x() < 46.75) targetHive = HIVE_A3;
+                else if (robotPose.x() <= 94.75) targetHive = HIVE_A2;
+                else targetHive = HIVE_A1;
             } else {
-                if(robotPose.x()<46.75) targetHive = HIVE_B3;
-                else if(robotPose.x() >=46.75 && robotPose.x() <= 94.75) targetHive = HIVE_B2;
-                else if(robotPose.x() > 94.75) targetHive = HIVE_B1;
+                if (robotPose.x() < 46.75) targetHive = HIVE_B3;
+                else if (robotPose.x() <= 94.75) targetHive = HIVE_B2;
+                else targetHive = HIVE_B1;
             }
 
             distance = robotPose.distance(targetHive);
@@ -193,69 +216,78 @@ public class Main extends OpMode {
 
             /** then implement the methods to run the turret and flywheel*/
 
-            double robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotPose.y(),
-                    targetHive.x() - robotPose.x()));   // degrees
-
-            double targetAngle = robotTargetHeading - (Math.toDegrees(robotPose.heading()));
-            targetAngle = ((targetAngle % 360) + 360) % 360;
-
-            double turret1Pos = (-0.00224444*targetAngle) + 0.9044;
-
-            shooter.setTurret1Pos(turret1Pos);
-            shooter.setTurret2Pos(turret1Pos);
-            shooter.setTurret3Pos(1-turret1Pos);
-
             shooter.flywheelUpdate();
-
-            /**
-             * now when the flywheel gets to a good error, the gate is going to
-             * open and a gate open timer is going to start. When that gate open
-             * timer is past 500 ms, we know the gate is fully open and the
-             * intake and transfer can run to load the balls into the shooter.
-             *
-             * now after the shoot time of about 2500ms is done, the intake and
-             * transfer go back to their original function, the gate closes,
-             * the flywheel power is 0, and the turret stops aiming.
-             */
-
-
-            if(shooter.getFlywheelError() <= 20) {
-                readyToShoot = true;
-            }
-
-
-            if (readyToShoot) {
-                shooter.setOpenGate();
-
-                gateOpenTimer.reset();
-                shootTimer.reset();
-
-                if(gateOpenTimer.milliseconds() > 500) {
-                    intake.runIntake(0.8);
-                    intake.runTransfer(0.8);
-                    if(shootTimer.milliseconds()>2500) {
-                        intake.runIntake(intakeSpeed);
-                        intake.runTransfer(transferSpeed);
-                        shooter.setCloseGate();
-                        shooter.setFlywheelSpeed(0);
-                        readyToShoot = false;
-
-                        shooter.setTurret1Pos(shooter.getTurret1Pos());
-                        shooter.setTurret2Pos(shooter.getTurret1Pos());
-                        shooter.setTurret3Pos(1-shooter.getTurret1Pos());
-                    }
-                }
-            }
         }
-            telemetry.addData("robot distance", distance);
-            telemetry.addData("target velocity: ", targetVelocity);
-            telemetry.addData("current velocity:", shooter.getCurrentVelocity());
-            telemetry.addData("error", shooter.getFlywheelError());
 
-            telemetry.addData("shooter timer: ", shootTimer.milliseconds());
-            telemetry.addData("gate timer: ", gateOpenTimer.milliseconds());
+        /**
+         * Shot sequence:
+         *   SPINNING_UP  -> flywheel ready (error reached <= 20 once) && shooting button pressed: open gate, start gate timer
+         *   GATE_OPENING -> after 500 ms the gate is fully open
+         *   FEEDING      -> intake + transfer push balls into the shooter
+         * X (any time during a shot) cancels/finishes: gate closes, flywheel stops,
+         * intake goes back to automatic mode, turret stops aiming.
+         */
+        // Check the error until it first drops to <= 20; from then on the flywheel
+        // counts as ready (even if the speed wobbles a little) until X is pressed.
+        if (shotState == ShotState.SPINNING_UP && Math.abs(shooter.getFlywheelError()) <= 20) {
+            flywheelReady = true;
+        }
 
-            telemetry.addData("gate pos: ", shooter.getGatePos());
-            telemetry.update();
+//        shootingButton.readValue();
+
+        switch (shotState) {
+            case SPINNING_UP:
+                if (flywheelReady && gamepad1.right_trigger > 0.02) {
+                    shooter.setOpenGate();
+                    gateOpenTimer.reset();          // reset ONCE, when the gate opens
+                    shotState = ShotState.GATE_OPENING;
+
+                    double robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - robotPose.y(),
+                            targetHive.x() - robotPose.x()));   // degrees
+
+                    double targetAngle = robotTargetHeading - (Math.toDegrees(robotPose.heading()));
+                    targetAngle = ((targetAngle % 360) + 360) % 360;
+
+                    double turret1Pos = (-0.00224444 * targetAngle) + 0.9044;
+
+                    shooter.setTurret1Pos(turret1Pos);
+                    shooter.setTurret2Pos(turret1Pos);
+                    shooter.setTurret3Pos(1 - turret1Pos);
+                }
+                break;
+            case GATE_OPENING:
+                if (gateOpenTimer.milliseconds() > 500) shotState = ShotState.FEEDING;
+                break;
+            case FEEDING:
+                intake.runIntake(0.63);
+                intake.runTransfer(0.63);
+                break;
+            default:
+                break;
+        }
+
+        if (shotState != ShotState.IDLE && resetIntakeButton.wasJustPressed()) {
+            intake.runIntake(intakeSpeed);
+            intake.runTransfer(transferSpeed);
+            shooter.setCloseGate();
+            shooter.setFlywheelSpeed(0);
+            shotState = ShotState.IDLE;         // back to idle; turret holds its last position
+            flywheelReady = false;
+        }
+
+        resetIntakeButton.readValue();
+
+
+        telemetry.addData("robot distance", distance);
+        telemetry.addData("target velocity: ", targetVelocity);
+        telemetry.addData("current velocity:", shooter.getCurrentVelocity());
+        telemetry.addData("error", shooter.getFlywheelError());
+
+        telemetry.addData("gate timer: ", gateOpenTimer.milliseconds());
+
+        telemetry.addData("gate pos: ", shooter.getGatePos());
+        telemetry.addData("shot state", shotState);
+        telemetry.addData("flywheel ready", flywheelReady);
+        telemetry.update();
+        }
     }
-}

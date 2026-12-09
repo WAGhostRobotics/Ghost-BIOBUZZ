@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.components.Prism.PrismAnimations;
 public class Intake {
     DcMotorEx intake, transfer;
     RevColorSensorV3 ball1;
-    DigitalChannel pin6, pin7, pin5, pin4, pin2, pin3;
+    DigitalChannel pin0, pin1, pin5, pin4, pin2, pin3;
     GoBildaPrismDriver prism;
 
     Servo flower;
@@ -33,8 +33,8 @@ public class Intake {
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
         ball1 = hardwareMap.get(RevColorSensorV3.class, "ball1");
-        pin6 = hardwareMap.digitalChannel.get("pin6");
-        pin7 = hardwareMap.digitalChannel.get("pin7");
+        pin0 = hardwareMap.digitalChannel.get("pin0");
+        pin1 = hardwareMap.digitalChannel.get("pin1");
         pin5 = hardwareMap.digitalChannel.get("pin5");
         pin4 = hardwareMap.digitalChannel.get("pin4");
         pin2 = hardwareMap.digitalChannel.get("pin2");
@@ -73,7 +73,7 @@ public class Intake {
     }
 
     public boolean detectSecondBall(){
-        return pin6.getState() && pin7.getState();
+        return pin0.getState() && pin1.getState();
     }
 
     public boolean detectThirdBall(){

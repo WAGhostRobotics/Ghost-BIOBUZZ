@@ -15,15 +15,14 @@ public class ShooterLUT {
         velocity = new InterpLUT();
         hoodAngle = new InterpLUT();
 
-        velocity.add(41.305,2020);
-        velocity.add(59.861,2050);
+        velocity.add(31.0528, 2070);
+        velocity.add(38.9075, 1985);
+        velocity.add(45.9699, 2075);
+        velocity.add(55.84, 2150);
+        velocity.add(60.8114, 2240);
+        velocity.add(70.29, 2220);
 
 
-//        hoodAngle.add(0,0);
-//        hoodAngle.add(0,0);
-//        hoodAngle.add(0,0);
-//        hoodAngle.add(0,0);
-//        hoodAngle.add(0,0);
 
 //        hoodAngle.createLUT();
         velocity.createLUT();

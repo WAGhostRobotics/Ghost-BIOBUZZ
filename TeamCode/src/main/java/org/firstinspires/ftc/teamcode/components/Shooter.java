@@ -20,13 +20,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 public class Shooter {
     DcMotorEx flywheelRight, flywheelLeft;
     Servo gate, hood, turret1,turret2, turret3;
-    double P = 0.004,I = 0.00005,D,F = 0.01;
+    double P = 0.008, I = 0, D = 0, F = 0.01;
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
     Pose targetHive;
     double targetAngle, robotTargetHeading, turret1Pos;
 
-    double openGate = 0.48, closeGate = 0.7;
+    public double openGate = 0.48;
+    double closeGate = 0.7;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");

@@ -1,58 +1,52 @@
 package org.firstinspires.ftc.teamcode.testingV2;
 
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A1;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A2;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_A3;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B1;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B2;
+import static org.firstinspires.ftc.teamcode.components.GoalCoordinates.HIVE_B3;
+import static org.firstinspires.ftc.teamcode.core.Tomago.follower;
+import static org.firstinspires.ftc.teamcode.core.Tomago.intake;
+import static org.firstinspires.ftc.teamcode.core.Tomago.shooter;
+
 import com.acmerobotics.dashboard.config.Config;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.components.Intake;
-import org.firstinspires.ftc.teamcode.components.Shooter;
+import org.firstinspires.ftc.teamcode.core.Tomago;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Config
 @TeleOp(group = "testing", name = "Interpolation test")
 public class InterpolationTest extends OpMode {
-
-    Shooter s;
-    Intake intake;
     public static double p,i,d,f, targetVelocity;
     public double currentVelocity;
     public static double hoodPos, intakeSpd, transferSpd;
+    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
+    Pose targetHive;
 
-    public static boolean gateOpen = false;
-
-    Follower follower;
-
-    Pose robotPose;
+    double distance;
 
     // hood pos 0.622
 
     @Override
     public void init() {
-        s = new Shooter(hardwareMap);
-        intake = new Intake(hardwareMap);
         targetVelocity = 0;
-        intakeSpd = 0;
-        transferSpd = 0;
+        hoodPos = 0.62;
 
-        follower = Constants.create(hardwareMap);
+        Tomago.init(hardwareMap);
+
+        follower.setPose(cornerPose);
+        follower.update();
 
     }
 
     @Override
     public void loop() {
 
-        robotPose = follower.pose();
-
-        if(gateOpen) {
-            s.setGatePos(0.4);
-        }
-        if(!gateOpen) {
-            s.setGatePos(0.7);
-        }
-
-        s.setHoodPos(hoodPos);
+        shooter.setHoodPos(hoodPos);
 
         if(gamepad1.right_trigger > 0.02) {
             intake.runTransfer(transferSpd);
@@ -66,25 +60,53 @@ public class InterpolationTest extends OpMode {
             intake.runIntake(0);
         }
 
+        if(gamepad1.right_trigger > 0.05 && gamepad1.left_trigger > 0.05) {
+            shooter.setOpenGate();
+        } else {
+            shooter.setCloseGate();
+        }
+
+        shooter.setPIDF(p,i,d,f);
+        shooter.setTargetVelocity(targetVelocity);
+        currentVelocity = shooter.getCurrentVelocity();
+        shooter.flywheelUpdate();
+
+        if (follower.pose().y() < 72.000) {
+            if (follower.pose().x() < 46.75) targetHive = HIVE_A3;
+            else if (follower.pose().x() <= 94.75) targetHive = HIVE_A2;
+            else targetHive = HIVE_A1;
+        } else {
+            if (follower.pose().x() < 46.75) targetHive = HIVE_B3;
+            else if (follower.pose().x() <= 94.75) targetHive = HIVE_B2;
+            else targetHive = HIVE_B1;
+        }
 
 
-        s.setPIDF(p,i,d,f);
-        s.setTargetVelocity(targetVelocity);
-        currentVelocity = s.getCurrentVelocity();
-        s.flywheelUpdate();
+        double robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - follower.pose().y(),
+                targetHive.x() - follower.pose().x()));   // degrees
 
-        telemetry.addData("P: ", p);
-        telemetry.addData("I: ", i);
-        telemetry.addData("D: ", d);
-        telemetry.addData("F: ", f);
+        double targetAngle = robotTargetHeading - (Math.toDegrees(follower.pose().heading()));
+        targetAngle = ((targetAngle % 360) + 360) % 360;
+
+        double turret1Pos = (-0.00224444 * targetAngle) + 0.9044;
+
+        shooter.setTurret1Pos(turret1Pos);
+        shooter.setTurret2Pos(turret1Pos);
+        shooter.setTurret3Pos(1 - turret1Pos);
+
+        distance = Tomago.follower.pose().distance(targetHive);
+        follower.update();
+
+
         telemetry.addData("target velocity:", targetVelocity);
         telemetry.addData("current velocity:", currentVelocity);
-        telemetry.addData("error: ", s.getFlywheelError());
-        telemetry.addData("power", s.getFlywheelPower());
+        telemetry.addData("error: ", shooter.getFlywheelError());
+        telemetry.addData("power", shooter.getFlywheelPower());
         telemetry.addData("intake speed: ", intake.getIntakePower());
         telemetry.addData("transfer power: ", intake.getTransferPower());
-        telemetry.addData("gate pos: ", s.getGatePos());
-        telemetry.addData("hood pos: ", s.getHoodPos());
+        telemetry.addData("gate pos: ", shooter.getGatePos());
+        telemetry.addData("hood pos: ", shooter.getHoodPos());
+        telemetry.addData("distance: ", distance);
 
         telemetry.update();
 
