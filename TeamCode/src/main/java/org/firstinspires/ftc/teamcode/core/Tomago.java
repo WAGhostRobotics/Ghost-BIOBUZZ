@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.Orientation;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.components.Intake;
+import org.firstinspires.ftc.teamcode.components.Limelight;
 import org.firstinspires.ftc.teamcode.components.Shooter;
 import org.firstinspires.ftc.teamcode.components.ShooterLUT;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -16,6 +17,8 @@ public class Tomago {
     public static Follower follower;
     public static Shooter shooter;
 
+    public static Limelight limelight;
+
     public static ShooterLUT interpolation;
 
     public static Position position;
@@ -24,6 +27,7 @@ public class Tomago {
     public static void init(HardwareMap hardwareMap) {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
+        limelight = new Limelight((hardwareMap));
         follower = Constants.create(hardwareMap);
         interpolation = new ShooterLUT();
     }
