@@ -30,7 +30,7 @@ public class tipperTester extends OpMode {
 
     private void showHive() {
         limelight.keepPipeline();
-        telemetry.addData("Hive", limelight.hiveUp("red") ? "UP" : "DOWN");
+        telemetry.addData("Hive", limelight.hiveUp("blue") ? "UP" : "DOWN");
 
         // debug info: shows what the Limelight is actually sending us
         LLResult result = limelight.getLatestResult();

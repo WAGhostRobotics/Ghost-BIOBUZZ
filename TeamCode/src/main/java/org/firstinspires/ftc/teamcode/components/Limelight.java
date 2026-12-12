@@ -36,6 +36,8 @@ public class Limelight {
     // (at most twice a second, since each one is a slow web request) until the camera
     // reports it's on HIVE_PIPELINE.
     public void keepPipeline() {
+        // no point sending requests to a camera that isn't answering; they just stall the loop
+        if (!limelight.isConnected()) return;
         LLResult result = limelight.getLatestResult();
         if (result != null && result.getPipelineIndex() == HIVE_PIPELINE) return;
         if (switchTimer.milliseconds() < 500) return;
