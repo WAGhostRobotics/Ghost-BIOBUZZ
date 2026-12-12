@@ -13,18 +13,34 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 public class Limelight {
 
+    public static final int HIVE_PIPELINE = 1;
+
     Limelight3A limelight;
+    private final ElapsedTime switchTimer = new ElapsedTime();
 
     public Limelight(HardwareMap h) {
         limelight = h.get(Limelight3A.class, "limelight");
-        limelight.pipelineSwitch(1);
+        limelight.pipelineSwitch(HIVE_PIPELINE);
         limelight.start();
+    }
+
+    // The camera boots on pipeline 0, and the switch request in the constructor can
+    // fail while it's still starting up. Call this every loop: it re-sends the switch
+    // (at most twice a second, since each one is a slow web request) until the camera
+    // reports it's on HIVE_PIPELINE.
+    public void keepPipeline() {
+        LLResult result = limelight.getLatestResult();
+        if (result != null && result.getPipelineIndex() == HIVE_PIPELINE) return;
+        if (switchTimer.milliseconds() < 500) return;
+        limelight.pipelineSwitch(HIVE_PIPELINE);
+        switchTimer.reset();
     }
 
     public boolean hiveUp(String alliance) {
