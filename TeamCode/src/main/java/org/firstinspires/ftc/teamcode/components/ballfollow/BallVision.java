@@ -14,10 +14,10 @@ import java.util.List;
 public class BallVision {
 
     // Camera mount (inches / degrees). Measure these on the robot.
-    static final double CAM_HEIGHT = 0;     // lens height off the floor
+    static final double CAM_HEIGHT = 12.25;     // lens height off the floor
     static final double BALL_HEIGHT = 1.4;  // ball center height (radius)
-    static final double CAM_PITCH = 0;      // negative = tilted down
-    static final double CAM_X_OFFSET = 0;   // + = camera ahead of robot center
+    static final double CAM_PITCH = -22;     // negative = tilted down
+    static final double CAM_X_OFFSET = 5.32;   // + = camera ahead of robot center
     static final double CAM_Y_OFFSET = 0;   // + = camera left of robot center
 
     static final double MAX_DIST = 120;     // ignore estimates farther than this (inches)

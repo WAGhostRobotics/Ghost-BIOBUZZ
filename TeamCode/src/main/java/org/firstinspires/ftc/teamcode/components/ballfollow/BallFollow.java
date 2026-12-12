@@ -4,10 +4,16 @@ import static org.firstinspires.ftc.teamcode.core.Charlie.follower;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.arcrobotics.ftclib.controller.PIDController;
+import com.pedropathing.api.Paths;
 import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.paths.curves.Curve;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Config
 public class BallFollow {
@@ -18,6 +24,7 @@ public class BallFollow {
     public static double MIN_FORWARD = 0.25; // never slower than this
     public static double MAX_FORWARD = 0.7;
     public static double SEARCH_TURN = 0.3;  // spin speed when no ball is seen (+ = left)
+    public static double STEP_DIST = 12;     // genPath: how far along the base path one step goes (in)
 
     private final Limelight3A limelight;
     private final BallVision vision = new BallVision();
@@ -50,5 +57,60 @@ public class BallFollow {
 
     public void stop() {
         follower.manual(DrivePowers.zero());
+    }
+
+    private boolean chasingBall = false;
+
+    /** True if a ball worth chasing is in view right now (same test genPath uses). */
+    public boolean seesBall(double areaThreshold) {
+        return findBallPose(areaThreshold) != null;
+    }
+
+    /** True if the last path genPath returned goes to a ball. */
+    public boolean isChasingBall() {
+        return chasingBall;
+    }
+
+    /** Field position of the closest ball above areaThreshold, or null if there isn't one. */
+    private Pose findBallPose(double areaThreshold) {
+        BallVision.Ball ball = vision.getClosest(vision.getYellowBalls(limelight.getLatestResult()));
+        if (ball == null || ball.area <= areaThreshold) return null;
+        return vision.toFieldPose(ball, follower.pose());
+    }
+
+    /**
+     * Next path for a looping auto. Call it when the previous path hits follower.atParametricEnd().
+     * Closest yellow ball bigger than areaThreshold -> line from here to the ball.
+     * Otherwise (or once that ball is intaken and gone) -> the next STEP_DIST inches of basePath,
+     * starting from the closest point on it, so its bends and heading changes are kept.
+     * No braking between paths; only the last piece of basePath brakes.
+     * Returns null once the robot is at the end of basePath, so the auto knows to stop.
+     */
+    public Path genPath(Path basePath, double areaThreshold) {
+        Pose here = follower.pose();
+
+        // Ball close enough -> straight to it
+        Pose ballPose = findBallPose(areaThreshold);
+        if (ballPose != null) {
+            chasingBall = true;
+            return Paths.line(here, ballPose).tangent()
+                    .with(Constants.foresightConfig.brakeAtEnd.at(false));
+        }
+        chasingBall = false;
+
+        // No ball -> next STEP_DIST inches of the base path, from the closest point on it
+        Curve curve = basePath.curve;
+        double t0 = curve.closestParameter(here.toVector2D());
+        if (curve.remainingDistance(t0) < 2) return null;   // reached the end of the base path
+
+        double done = curve.pathCompletion(t0);
+        double t1 = curve.parameter(Math.min(1, done + STEP_DIST / curve.length()));
+
+        Pose mid = basePath.get((t0 + t1) / 2);
+        Pose next = basePath.get(t1);
+        Path step = Paths.through(here, mid, next).linear(here, next);
+
+        if (t1 >= 1) return step;   // last piece: brake and stop at the final point
+        return step.with(Constants.foresightConfig.brakeAtEnd.at(false));
     }
 }
