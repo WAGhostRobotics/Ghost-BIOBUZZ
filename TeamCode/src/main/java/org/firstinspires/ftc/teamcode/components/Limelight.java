@@ -29,7 +29,10 @@ public class Limelight {
 
     public boolean hiveUp(String alliance) {
         LLResult result = limelight.getLatestResult();
-        if (result == null || !result.isValid()) return false;
+        // Don't check result.isValid() here: it only means the Limelight picked a
+        // "primary target" (tx/ty/ta), and it can be false even while tags are detected.
+        // The fiducial list is filled on its own and is empty when no tags are seen.
+        if (result == null) return false;
 
         boolean red = alliance.toLowerCase().startsWith("r");
 
@@ -42,6 +45,14 @@ public class Limelight {
     }
 
 
+
+    public LLResult getLatestResult() {
+        return limelight.getLatestResult();
+    }
+
+    public boolean isConnected() {
+        return limelight.isConnected();
+    }
 
     public void stop() {
         limelight.stop();
