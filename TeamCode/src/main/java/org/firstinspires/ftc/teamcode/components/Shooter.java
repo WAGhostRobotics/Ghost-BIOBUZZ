@@ -20,14 +20,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 public class Shooter {
     DcMotorEx flywheelRight, flywheelLeft;
     Servo gate, hood, turret1,turret2, turret3;
-    double P = 0.008, I = 0, D = 0, F = 0.01;
+    double P = 0.004, I = 0.0001, D = 0, F = 0.065;
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
     Pose targetHive;
     double targetAngle, robotTargetHeading, turret1Pos;
 
-    public double openGate = 0.48;
-    double closeGate = 0.7;
+    public double openGate = 0.65;
+    double closeGate = 1;
 
     private double lastCommandedTurretPos = -1.0;
     private double currentSmoothedPos = 0.5;
@@ -155,6 +155,7 @@ public class Shooter {
         return targetHive;
     }
 
+    // Call ONCE to jump directly to a specific angle in degrees
     public void rotateTurret(double robotX, double robotY, double robotHeading) {
         if (targetHive == null) return;
 
@@ -192,7 +193,6 @@ public class Shooter {
             lastCommandedTurretPos = turret1Pos;
         }
     }
-
     public double getRobotTargetHeading() {
         return robotTargetHeading;
     }
@@ -215,6 +215,11 @@ public class Shooter {
 
     public void resetPID() {
         flywheelPID.reset();
+    }
+
+    public void setFlywheelVelocity(double v) {
+        flywheelLeft.setVelocity(v);
+        flywheelRight.setVelocity(v);
     }
 
 }

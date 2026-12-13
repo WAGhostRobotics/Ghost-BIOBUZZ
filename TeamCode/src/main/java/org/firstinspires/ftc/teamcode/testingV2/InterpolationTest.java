@@ -14,18 +14,22 @@ import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.core.Tomago;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.teleop.Main;
 
 @Config
 @TeleOp(group = "testing", name = "Interpolation test")
 public class InterpolationTest extends OpMode {
     public static double p,i,d,f, targetVelocity;
     public double currentVelocity;
-    public static double hoodPos, intakeSpd, transferSpd;
+    public static double hoodPos, intakeSpd, transferSpd, turretOff;
     Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
     Pose targetHive;
+
+    public static boolean openGate = false;
 
     double distance;
 
@@ -34,14 +38,17 @@ public class InterpolationTest extends OpMode {
     @Override
     public void init() {
         targetVelocity = 0;
-        hoodPos = 0.62;
+        hoodPos = 0.574;
 
         Tomago.init(hardwareMap);
 
         follower.setPose(cornerPose);
         follower.update();
+        intake.setFlowerUp();
 
     }
+
+
 
     @Override
     public void loop() {
@@ -60,7 +67,7 @@ public class InterpolationTest extends OpMode {
             intake.runIntake(0);
         }
 
-        if(gamepad1.right_trigger > 0.05 && gamepad1.left_trigger > 0.05) {
+        if(gamepad1.left_trigger > 0.2 && gamepad1.right_trigger > 0.02) {
             shooter.setOpenGate();
         } else {
             shooter.setCloseGate();
@@ -71,32 +78,11 @@ public class InterpolationTest extends OpMode {
         currentVelocity = shooter.getCurrentVelocity();
         shooter.flywheelUpdate();
 
-        if (follower.pose().y() < 72.000) {
-            if (follower.pose().x() < 46.75) targetHive = HIVE_A3;
-            else if (follower.pose().x() <= 94.75) targetHive = HIVE_A2;
-            else targetHive = HIVE_A1;
-        } else {
-            if (follower.pose().x() < 46.75) targetHive = HIVE_B3;
-            else if (follower.pose().x() <= 94.75) targetHive = HIVE_B2;
-            else targetHive = HIVE_B1;
-        }
+        Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
+        distance = follower.pose().distance(Tomago.shooter.getTargetHive());
+        Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
 
-
-        double robotTargetHeading = Math.toDegrees(Math.atan2(targetHive.y() - follower.pose().y(),
-                targetHive.x() - follower.pose().x()));   // degrees
-
-        double targetAngle = robotTargetHeading - (Math.toDegrees(follower.pose().heading()));
-        targetAngle = ((targetAngle % 360) + 360) % 360;
-
-        double turret1Pos = (-0.00224444 * targetAngle) + 0.9044;
-
-        shooter.setTurret1Pos(turret1Pos);
-        shooter.setTurret2Pos(turret1Pos);
-        shooter.setTurret3Pos(1 - turret1Pos);
-
-        distance = Tomago.follower.pose().distance(targetHive);
         follower.update();
-
 
         telemetry.addData("target velocity:", targetVelocity);
         telemetry.addData("current velocity:", currentVelocity);
@@ -107,8 +93,8 @@ public class InterpolationTest extends OpMode {
         telemetry.addData("gate pos: ", shooter.getGatePos());
         telemetry.addData("hood pos: ", shooter.getHoodPos());
         telemetry.addData("distance: ", distance);
-
+        telemetry.addData("turret 1 pos: ", shooter.getTurret1Pos());
+        telemetry.addData("turret 3 pos: ", shooter.getTurret3Pos());
         telemetry.update();
-
     }
 }

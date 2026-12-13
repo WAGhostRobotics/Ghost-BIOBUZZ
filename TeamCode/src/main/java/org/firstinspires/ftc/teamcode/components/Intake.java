@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.components;
 
+import static org.firstinspires.ftc.teamcode.components.Prism.Color.DEEP_PURPLE;
+import static org.firstinspires.ftc.teamcode.components.Prism.Color.WHITE;
+
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -53,7 +56,7 @@ public class Intake {
         flower = hardwareMap.get(Servo.class, "flower");
     }
 
-    private void setPrismColor(Color c) {
+    public void setPrismColor(Color c) {
         if (c == currentColor) return;
         prism.insertAndUpdateAnimation(
                 GoBildaPrismDriver.LayerHeight.LAYER_0,
@@ -138,13 +141,31 @@ public class Intake {
             }
         }
 
-        switch(trueCount) {
-            case 2:
-            case 3:
+        switch (trueCount) {
+            case 0:
+                setPrismColor(DEEP_PURPLE); // No balls
+                return 0.8;
             case 4:
+                setPrismColor(Color.YELLOW); // 4 balls (full)
                 return 0;
             default:
-                return 0.8;
+                setPrismColor(Color.ORCHID); // 1-3 balls
+                return 0;
+        }
+    }
+
+    public void autoIntake() {
+        if(intakeFull()) {
+            intake.setPower(0);
+            transfer.setPower(0);
+        } else {
+            if(detectFirstBall()) {
+                transfer.setPower(0);
+            }
+            else {
+                transfer.setPower(0.8);
+            }
+            intake.setPower(0.8);
         }
     }
 
