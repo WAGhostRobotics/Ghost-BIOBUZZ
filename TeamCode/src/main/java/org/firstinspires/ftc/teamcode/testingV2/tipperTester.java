@@ -4,6 +4,7 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.components.Limelight;
+import org.firstinspires.ftc.teamcode.core.Tomago;
 
 @TeleOp(name = "Tipper Tester")
 public class tipperTester extends OpMode {

@@ -24,10 +24,14 @@ public class Tomago {
     public static Position position;
     public static Orientation orientation;
 
+    public enum Team {RED, BLUE}
+
+    public static Team team;
+
     public static void init(HardwareMap hardwareMap) {
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
-        limelight = new Limelight((hardwareMap));
+        limelight = new Limelight(hardwareMap);
         follower = Constants.create(hardwareMap);
         interpolation = new ShooterLUT();
     }

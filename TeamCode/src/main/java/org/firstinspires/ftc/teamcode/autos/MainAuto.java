@@ -28,7 +28,6 @@ public class MainAuto {
     public static Command shootDelay = waitMs(600);
 
 
-
     public static Command shootBalls() {
         return parallel(
                 startIntake,

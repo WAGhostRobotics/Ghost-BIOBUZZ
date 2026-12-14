@@ -24,15 +24,17 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.core.Tomago;
 
-@Config
-@Autonomous
-public class SoloAuto extends OpMode {
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.lazy;
 
+import org.firstinspires.ftc.teamcode.components.Limelight;
+
+@Config
+public abstract class BaseSoloAuto extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(31.3415, 8.3121, 270);
@@ -51,6 +53,10 @@ public class SoloAuto extends OpMode {
     private final Pose shoot4 = poseFactory.of(46.75, 118.75, -135);
     private final Pose shoot4Control1 = poseFactory.of(16.75, 88.75, 0);
     private final Pose park = poseFactory.of(13.75, 94.75, 90);
+
+    //used for crossing the field without running into the hive structure
+    private final Pose crossControl1 = poseFactory.of(16.75, 46.75, 0);
+    private final Pose crossControl2 = poseFactory.of(16.75, 88.75, 0);
 
     public Path shoot1() {
         return Paths.line(start, shoot1).constant(shoot1);
@@ -91,6 +97,45 @@ public class SoloAuto extends OpMode {
     public Path park() {
         return Paths.line(shoot4, park).constant(park);
     }
+
+    public Path toPose(Pose target) {
+        Pose current = follower.pose();
+        boolean onSideA = current.y() < 72.0;
+        boolean targetOnSideA = target.y() < 72.0;
+
+        //already on same side so curving is optional
+        if (onSideA == targetOnSideA) {
+            return Paths.line(current, target).constant(target);
+        }
+        //curve out to avoid middle structure
+        if (onSideA) {
+            return Paths.curve(current, crossControl1, crossControl2, target).constant(target);
+        }
+        return Paths.curve(current, crossControl2, crossControl1, target).constant(target);
+    }
+
+    private Command driveTo(Pose target) {
+        //already close enough (within 2.0 threshold) so don't move
+        if (follower.pose().distance(target) < 2.0) return instant(() -> {});
+        return sequential(
+                follow(follower, toPose(target)),
+                shootDelay
+        );
+    }
+
+    private Command goToHive() {
+        //lazy commands are constructed at runtime so you can make them dynamic
+        return lazy(() -> {
+            Pose hive = Limelight.getCurrentHive();
+            return driveTo(new Pose(hive.x(), hive.y(), follower.pose().heading()));
+        });
+    }
+
+    private Command returnTo(Pose spot) {
+        //the next prebuilt path starts from here
+        return lazy(() -> driveTo(spot));
+    }
+
     private Command gardenIntake() {
         return parallel(
                 follow(follower, garden()),
@@ -118,24 +163,32 @@ public class SoloAuto extends OpMode {
                 spinUpTime,
                 follow(follower, shoot1()),
                 shootDelay,
+                goToHive(),
                 shootSequence(),
+                returnTo(shoot1),
                 gardenIntake(),
                 gardenWait,
                 follow(follower, shoot2()),
                 shootDelay,
+                goToHive(),
                 shootSequence(),
+                returnTo(shoot2),
                 flowerOne(),
                 follow(follower, shoot3()),
                 shootDelay,
-                shootSequence(),
                 flowerUp,
+                goToHive(),
+                shootSequence(),
+                returnTo(shoot3),
                 follow(follower, halfwayFlower()),
                 flowerTwo(),
                 FlowerWait,
                 follow(follower, halfwayShoot()),
                 follow(follower, shoot4()),
                 shootDelay,
+                goToHive(),
                 shootSequence(),
+                returnTo(shoot4),
                 follow(follower, park())
         );
     }
@@ -147,6 +200,8 @@ public class SoloAuto extends OpMode {
         Tomago.init(hardwareMap);
         follower.setPose(start);
         follower.update();
+
+
 
         shooter.setCloseGate();
         shooter.setHoodPos(0.574);
