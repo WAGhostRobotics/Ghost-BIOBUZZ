@@ -10,7 +10,7 @@ import com.pedropathing.ivy.Command;
 import org.firstinspires.ftc.teamcode.core.Tomago;
 
 public class MainAuto {
-    public static Command startIntake = instant(() -> Tomago.intake.runIntake(0.4));
+    public static Command startIntake = instant(() -> Tomago.intake.runIntake(0.65));
     public static Command stopIntake = instant(() -> Tomago.intake.runIntake(0));
     public static Command startTransfer = instant(() -> Tomago.intake.runTransfer(0.4));
     public static Command stopTransfer = instant(() -> Tomago.intake.runTransfer(0));

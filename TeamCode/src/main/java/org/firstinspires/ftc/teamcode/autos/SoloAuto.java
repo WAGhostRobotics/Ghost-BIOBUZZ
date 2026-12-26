@@ -27,6 +27,7 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.core.OpModeStorage;
 import org.firstinspires.ftc.teamcode.core.Tomago;
 
 @Config
@@ -41,16 +42,10 @@ public class SoloAuto extends OpMode {
     private final Pose gardenControl1 = poseFactory.of(9.3286, 27.1993, 0);
     private final Pose shoot2 = poseFactory.of(46.75, 118.75, -117.114);
     private final Pose shoot2Control1 = poseFactory.of(9.2796, 32.0412, 0);
-    private final Pose shoot2Control2 = poseFactory.of(30.8143, 87.6278, 0);
-    private final Pose flower1 = poseFactory.of(46.7678, 127, 90);
+    private final Pose shoot2Control2 = poseFactory.of(22.75, 94.75, 0);
+    private final Pose flower1 = poseFactory.of(46.7678, 128, 88.4947);
     private final Pose shoot3 = poseFactory.of(46.75, 118.75, 89.896);
-    private final Pose halfwayFlower = poseFactory.of(30.4732, 47.1298, -82.7063);
-    private final Pose halfwayFlowerControl1 = poseFactory.of(24.6732, 92.4451, 0);
-    private final Pose flower2 = poseFactory.of(15.1651, 46.8818, -179.0718);
-    private final Pose halfwayShoot = poseFactory.of(30.5191, 47.1309, 180);
-    private final Pose shoot4 = poseFactory.of(46.75, 118.75, -135);
-    private final Pose shoot4Control1 = poseFactory.of(16.75, 88.75, 0);
-    private final Pose park = poseFactory.of(13.75, 94.75, 90);
+    private final Pose park = poseFactory.of(15.74, 118.75, 90);
 
     public Path shoot1() {
         return Paths.line(start, shoot1).constant(shoot1);
@@ -72,24 +67,8 @@ public class SoloAuto extends OpMode {
         return Paths.line(flower1, shoot3).reverseTangent();
     }
 
-    public Path halfwayFlower() {
-        return Paths.curve(shoot3, halfwayFlowerControl1, halfwayFlower).tangent();
-    }
-
-    public Path flower2() {
-        return Paths.line(halfwayFlower, flower2).tangent();
-    }
-
-    public Path halfwayShoot() {
-        return Paths.line(flower2, halfwayShoot).constant(halfwayShoot);
-    }
-
-    public Path shoot4() {
-        return Paths.curve(halfwayShoot, shoot4Control1, shoot4).reverseTangent();
-    }
-
     public Path park() {
-        return Paths.line(shoot4, park).constant(park);
+        return Paths.line(shoot3, park).constant(park);
     }
     private Command gardenIntake() {
         return parallel(
@@ -102,14 +81,6 @@ public class SoloAuto extends OpMode {
         return parallel(
                 follow(follower, flower1()),
                 flowerSequence()
-        );
-    }
-
-    private Command flowerTwo() {
-        return parallel(
-                follow(follower, flower2()),
-                flowerDown,
-                autoIntake
         );
     }
 
@@ -129,13 +100,6 @@ public class SoloAuto extends OpMode {
                 shootDelay,
                 shootSequence(),
                 flowerUp,
-                follow(follower, halfwayFlower()),
-                flowerTwo(),
-                FlowerWait,
-                follow(follower, halfwayShoot()),
-                follow(follower, shoot4()),
-                shootDelay,
-                shootSequence(),
                 follow(follower, park())
         );
     }
@@ -164,17 +128,11 @@ public class SoloAuto extends OpMode {
         follower.update();
         Scheduler.execute();
 
-        shooter.setTargetVelocity(1710);
+        shooter.setTargetVelocity(1725);
         shooter.flywheelUpdate();
 
         Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
         Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
 
-
-        telemetry.addData("X", follower.pose().x());
-        telemetry.addData("Y", follower.pose().y());
-        telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
-        telemetry.addData("Follower Mode", follower.mode());
-        telemetry.update();
     }
 }

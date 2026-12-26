@@ -52,7 +52,6 @@ public class ShutterCamera {
         limelight.pipelineSwitch(0);
         limelight.start();
         this.odo = odo;
-
     }
     public double[] getPoseFromLimelight() {
         Position robotPos = Tomago.position;

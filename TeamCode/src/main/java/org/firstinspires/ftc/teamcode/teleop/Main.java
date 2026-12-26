@@ -11,10 +11,45 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.components.Prism.Color;
+import org.firstinspires.ftc.teamcode.core.OpModeStorage;
 import org.firstinspires.ftc.teamcode.core.Tomago;
 
 @TeleOp
 public class Main extends OpMode {
+
+
+    /**
+     * things to change within the opmode:
+     *      for the automatic intake, instead of reading a value every 30 ms,
+     *      and averaging about the values, just read the value every 30 ms
+     *      and if 3 consecutive values are true, then there is a ball
+     *      present and if not, then there is not a ball present.
+     *
+     *      we had a problem that everytime the gate would be open because there are 4 balls and the
+     *      robot would hit something the first ball would get into the shooter and shoot. So to not do that,
+     *      some of my ideas are that I break the intake and transfer motor if there is no power, or put
+     *      negative power on the transfer and intake if they are not running(another team did this,
+     *      and it ended up burning their motors)
+     *
+     *      the third thing that I want to implement is the offsets in the turret backlash,
+     *      this is a constant that is added/substracted to the position of the turret
+     *      servos to strain the servos a little bit and decrease the amount of backlash that we have
+     *      on the turret
+     *
+     *      the fourth thing that I want to implement is using the camera
+     *      for relocalization rather than odo
+     *
+     *      the fifth thing I want to implement is a cascading pid controller on the shooter
+     *      or implementing a p + bang bang controller on the shooter
+     *
+     *      the sixth thing that I want to implement is the turret smoothness... i dont really know how Im going to do that
+     *
+     *      the seventh thing that I want to implement is sensing a voltage drop and changing velocities based on that
+     *
+     *      the eighth thing that I want to implement is putting the colors the right way, transfering auto positions from auto to teleop
+     *
+     *      the ninth thing that I want to implement is shooting on the move
+     */
 
     Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
     Pose robotPose;
@@ -48,7 +83,7 @@ public class Main extends OpMode {
         Tomago.init(hardwareMap);
 
         GamepadEx driverPad = new GamepadEx(gamepad1);
-        resetHeadingButton = new ToggleButtonReader(driverPad, GamepadKeys.Button.B);
+        resetHeadingButton = new ToggleButtonReader(driverPad, GamepadKeys.Button.START);
         flowerButton = new ToggleButtonReader(driverPad, GamepadKeys.Button.RIGHT_BUMPER);
         resetIntakeButton = new ToggleButtonReader(driverPad, GamepadKeys.Button.X);
         reverseIntakeButton = new ToggleButtonReader(driverPad, GamepadKeys.Button.A);
@@ -63,9 +98,6 @@ public class Main extends OpMode {
 
     @Override
     public void start() {
-        Tomago.follower.setPose(cornerPose);
-        Tomago.follower.update();
-
         distanceSensorTimer.reset();
         sensorSampleTimer.reset();
         telemetryTimer.reset();
@@ -75,6 +107,9 @@ public class Main extends OpMode {
         Tomago.shooter.setHoodPos(0.57);
 
         Tomago.intake.setPrismColor(Color.DEEP_PURPLE);
+
+        Tomago.follower.setPose(cornerPose);
+        Tomago.follower.update();
     }
 
     @Override
@@ -96,7 +131,7 @@ public class Main extends OpMode {
         Tomago.follower.manual(powers);
         Tomago.follower.update();
 
-        // 2. Intake Sensor Sampling (also updates Prism LED color via automaticTransfer)
+        // 2. Intake Sensor Sampling
         if (sensorSampleTimer.milliseconds() >= 10) {
             if (Tomago.intake.detectFirstBall()) total[0]++;
             if (Tomago.intake.detectSecondBall()) total[1]++;
@@ -226,8 +261,8 @@ public class Main extends OpMode {
             Tomago.intake.runIntake(-0.8);
             Tomago.intake.runTransfer(transferSpeed);
         } else if (shotState == ShotState.FEEDING) {
-            double feedSpeed = (distance > 45) ? 0.63 : 0.7;
-            Tomago.intake.runIntake(feedSpeed);
+            double feedSpeed = (distance > 45) ? 0.5 : 0.66;
+            Tomago.intake.runIntake(feedSpeed+2);
             Tomago.intake.runTransfer(feedSpeed);
         } else {
             Tomago.intake.runIntake(intakeSpeed);

@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.components;
 
 import static org.firstinspires.ftc.teamcode.components.Prism.Color.DEEP_PURPLE;
-import static org.firstinspires.ftc.teamcode.components.Prism.Color.WHITE;
 
 import com.qualcomm.hardware.rev.RevColorSensorV3;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
@@ -35,7 +35,11 @@ public class Intake {
 
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
+        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        transfer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
         ball1 = hardwareMap.get(RevColorSensorV3.class, "ball1");
+
         pin0 = hardwareMap.digitalChannel.get("pin0");
         pin1 = hardwareMap.digitalChannel.get("pin1");
         pin5 = hardwareMap.digitalChannel.get("pin5");
