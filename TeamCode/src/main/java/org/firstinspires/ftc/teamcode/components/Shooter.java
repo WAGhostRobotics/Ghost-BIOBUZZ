@@ -21,6 +21,13 @@ public class Shooter {
     DcMotorEx flywheelRight, flywheelLeft;
     Servo gate, hood, turret1,turret2, turret3;
     double P = 0.004, I = 0.0001, D = 0, F = 0.065;
+
+     double kS = 0.05;             // power needed to overcome friction
+     double kV = 0.00034;          // power per tick/s of target velocity
+     double kPHold = 0.002;        // small correction near the target
+     double bangBangRange = 80;    // ticks/s
+     double overshootScale = 0.5;  // fraction of holding power when too fast
+
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
     Pose targetHive;
@@ -29,10 +36,10 @@ public class Shooter {
     public double openGate = 0.65;
     double closeGate = 1;
 
-    private double lastCommandedTurretPos = -1.0;
-    private double currentSmoothedPos = 0.5;
-    private static final double TURRET_DEADBAND = 0.003;   // ~1.3 degrees; prevents micro-buzzing current draw
-    private static final double MAX_STEP_PER_LOOP = 0.04;
+     double lastCommandedTurretPos = -1.0;
+     double currentSmoothedPos = 0.5;
+     static final double TURRET_DEADBAND = 0.003;   // ~1.3 degrees; prevents micro-buzzing current draw
+     static final double MAX_STEP_PER_LOOP = 0.04;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheelLeft = hardwareMap.get(DcMotorEx.class, "left flywheel");
@@ -62,6 +69,14 @@ public class Shooter {
         F = kF;
 
         flywheelPID.setPIDF(P,I,D,F);
+    }
+
+    public void setFusionGains(double s, double v, double p, double range, double scale) {
+        kS = s;
+        kV = v;
+        kPHold = p;
+        bangBangRange = range;
+        overshootScale = scale;
     }
     public double getCurrentVelocity() {
         return flywheelLeft.getVelocity();
@@ -220,6 +235,26 @@ public class Shooter {
     public void setFlywheelVelocity(double v) {
         flywheelLeft.setVelocity(v);
         flywheelRight.setVelocity(v);
+    }
+
+    public void flywheelFusionUpdate() {
+        currentVelocity = getCurrentVelocity();
+        flywheelError = targetVelocity - currentVelocity;
+
+        double holdPower = kS + kV * targetVelocity;
+
+        if (flywheelError > bangBangRange) {
+            flywheelPower = 1;                             // far too slow: full power
+        } else if (flywheelError < -bangBangRange) {
+            flywheelPower = holdPower * overshootScale;   // far too fast: less power, never negative
+        } else {
+            flywheelPower = holdPower + kPHold * flywheelError;
+        }
+
+        flywheelPower = Range.clip(flywheelPower, 0, 1);
+
+        flywheelLeft.setPower(flywheelPower);
+        flywheelRight.setPower(flywheelPower);
     }
 
 }

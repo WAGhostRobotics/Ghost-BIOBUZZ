@@ -18,25 +18,13 @@ public class Main extends OpMode {
 
 
     /**
-     * things to change within the opmode:
-     * for the automatic intake, instead of reading a value every 30 ms,
-     * and averaging about the values, just read the value every 30 ms
-     * and if 3 consecutive values are true, then there is a ball
-     * present and if not, then there is not a ball present.
-     * <p>
-     * we had a problem that everytime the gate would be open because there are 4 balls and the
-     * robot would hit something the first ball would get into the shooter and shoot. So to not do that,
-     * some of my ideas are that I break the intake and transfer motor if there is no power, or put
-     * negative power on the transfer and intake if they are not running(another team did this,
-     * and it ended up burning their motors)
-     * <p>
      * the third thing that I want to implement is the offsets in the turret backlash,
      * this is a constant that is added/substracted to the position of the turret
      * servos to strain the servos a little bit and decrease the amount of backlash that we have
      * on the turret
      * <p>
      * the fourth thing that I want to implement is using the camera
-     * for relocalization rather than odo
+     * for relocalization rather than odo --> Akshay can do
      * <p>
      * the fifth thing I want to implement is a cascading pid controller on the shooter
      * or implementing a p + bang bang controller on the shooter
@@ -130,6 +118,7 @@ public class Main extends OpMode {
         if (sensorSampleTimer.milliseconds() >= 30) {
             ballCount = Tomago.intake.updateBallCount();
             sensorSampleTimer.reset();
+        }
 
             switch (ballCount) {
                 case 0: // No balls
@@ -285,4 +274,3 @@ public class Main extends OpMode {
             }
         }
     }
-}
