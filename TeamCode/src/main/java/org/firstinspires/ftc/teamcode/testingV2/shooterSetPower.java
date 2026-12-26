@@ -11,18 +11,18 @@ import org.firstinspires.ftc.teamcode.core.Tomago;
 public class shooterSetPower extends OpMode {
 
 
-    public static double shooterSpeed, intakeSpeed, hoodpos;
+    public static double shooterSpeed, intakeSpeed, hoodpos, transferSpeed;
     @Override
     public void init() {
         Tomago.init(hardwareMap);
-        hoodpos = 0.574;
+        hoodpos = 0.235;
     }
 
     @Override
     public void loop() {
         Tomago.shooter.setFlywheelVelocity(shooterSpeed);
         Tomago.intake.runIntake(intakeSpeed);
-        Tomago.intake.runTransfer(intakeSpeed);
+        Tomago.intake.runTransfer(transferSpeed);
         Tomago.shooter.setHoodPos(hoodpos);
         Tomago.shooter.setOpenGate();
 

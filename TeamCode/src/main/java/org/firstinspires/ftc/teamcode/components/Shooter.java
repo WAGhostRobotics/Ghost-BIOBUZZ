@@ -33,8 +33,8 @@ public class Shooter {
     Pose targetHive;
     double targetAngle, robotTargetHeading, turret1Pos;
 
-    public double openGate = 0.65;
-    double closeGate = 1;
+    public double openGate = 0.5;
+    double closeGate = 0.42;
 
      double lastCommandedTurretPos = -1.0;
      double currentSmoothedPos = 0.5;

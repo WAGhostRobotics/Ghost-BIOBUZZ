@@ -31,7 +31,7 @@ public class Intake {
     private final boolean[] ballPresent = new boolean[4];
     private final int[] consecutiveChanges = new int[4];
 
-    double flowerUp = 0.73, flowerDown = 0.21;
+    double flowerUp = 0.245, flowerDown = 0.75;
 
     public Intake (HardwareMap hardwareMap) {
         intake = hardwareMap.get(DcMotorEx.class, "intake");

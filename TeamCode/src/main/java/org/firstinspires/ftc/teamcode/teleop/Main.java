@@ -87,7 +87,7 @@ public class Main extends OpMode {
 
         Tomago.shooter.setCloseGate();
         Tomago.intake.setFlowerUp();
-        Tomago.shooter.setHoodPos(0.57);
+        Tomago.shooter.setHoodPos(0.235);
 
         Tomago.intake.setPrismColor(Color.WHITE);
 
