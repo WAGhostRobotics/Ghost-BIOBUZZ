@@ -27,6 +27,10 @@ public class Intake {
     private Color currentColor = null;
     private boolean firstBallPresent = false;
 
+    private static final int REQUIRED_READINGS = 3;
+    private final boolean[] ballPresent = new boolean[4];
+    private final int[] consecutiveChanges = new int[4];
+
     double flowerUp = 0.73, flowerDown = 0.21;
 
     public Intake (HardwareMap hardwareMap) {
@@ -104,7 +108,6 @@ public class Intake {
     public double getIntakePower() {
        return intake.getPower();
     }
-
     public double getIntakeCurrent() {
         return intake.getCurrent(CurrentUnit.MILLIAMPS);
     }
@@ -121,41 +124,27 @@ public class Intake {
         return detectFirstBall() && detectSecondBall() && detectThirdBall() && detectFourthBall();
     }
 
-    public double automaticIntake(boolean[] results) {
-        int trueCount = 0;
+    // Reads each sensor once. A ball's state (present or not) only changes after REQUIRED_READINGS
+    // readings in a row disagree with it. Returns the number of balls present.
+    public int updateBallCount() {
+        boolean[] readings = {
+                detectFirstBall(), detectSecondBall(), detectThirdBall(), detectFourthBall()
+        };
 
-        for (int i = 0; i < 4; i++) {
-            if (results[i]) {
-                trueCount++;
+        int ballCount = 0;
+        for (int i = 0; i < readings.length; i++) {
+            if (readings[i] == ballPresent[i]) {
+                consecutiveChanges[i] = 0;
+            } else if (++consecutiveChanges[i] == REQUIRED_READINGS) {
+                ballPresent[i] = readings[i];
+                consecutiveChanges[i] = 0;
+            }
+
+            if (ballPresent[i]) {
+                ballCount++;
             }
         }
-
-        if (trueCount == 4) {
-            return 0;
-        }
-        return 0.8;
-    }
-
-    public double automaticTransfer(boolean[] results) {
-        int trueCount = 0;
-
-        for (int i = 0; i < 4; i++) {
-            if (results[i]) {
-                trueCount++;
-            }
-        }
-
-        switch (trueCount) {
-            case 0:
-                setPrismColor(DEEP_PURPLE); // No balls
-                return 0.8;
-            case 4:
-                setPrismColor(Color.YELLOW); // 4 balls (full)
-                return 0;
-            default:
-                setPrismColor(Color.ORCHID); // 1-3 balls
-                return 0;
-        }
+        return ballCount;
     }
 
     public void autoIntake() {
@@ -172,5 +161,4 @@ public class Intake {
             intake.setPower(0.8);
         }
     }
-
 }
