@@ -35,7 +35,6 @@ import org.firstinspires.ftc.teamcode.core.Tomago;
 public class SoloAuto extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
-
     private final Pose start = poseFactory.of(31.3415, 8.3121, 270);
     private final Pose shoot1 = poseFactory.of(46.75, 16.75, 270);
     private final Pose garden = poseFactory.of(9.2796, 7.7919, -90.1444);

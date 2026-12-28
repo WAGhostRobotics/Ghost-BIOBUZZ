@@ -3,7 +3,9 @@ package org.firstinspires.ftc.teamcode.testingV2;
 import static org.firstinspires.ftc.teamcode.core.Tomago.intake;
 import static org.firstinspires.ftc.teamcode.core.Tomago.shooter;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -27,11 +29,15 @@ public class shooterTest extends OpMode {
 
     @Override
     public void init() {
-        targetVelocity = 1450;
+        targetVelocity = 2000;
         hoodPos = 0.235;
-        p = 0.004;
-        i = 0.0001;
-        f = 0.065;
+//        p = 0.004;
+//        i = 0.0001;
+//        f = 0.065;
+        p=0.0025;
+        i=0;
+        d=0;
+        f=0.00044;
         intakeSpd = 0.8;
         transferSpd = 0.8;
 
@@ -44,6 +50,7 @@ public class shooterTest extends OpMode {
         shooter.setTurret2Pos(0.5);
         shooter.setTurret3Pos(0.5);
 
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
     }
 
 

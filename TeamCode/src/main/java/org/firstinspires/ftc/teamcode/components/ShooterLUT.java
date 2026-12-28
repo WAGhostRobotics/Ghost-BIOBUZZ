@@ -14,13 +14,16 @@ public class ShooterLUT {
     public ShooterLUT() {
         velocity = new InterpLUT();
         hoodAngle = new InterpLUT();
-
+//
         velocity.add(30.9178, 1710);
         velocity.add(40.6587, 1720);
         velocity.add(49.3283, 1775);
         velocity.add(53.57, 1790);
+//        velocity.add(6,7); hoodAngle.add(6,7);
 
-        velocity.createLUT();
+//        velocity.createLUT();
+//        hoodAngle.createLUT();
+
     }
 
     public double getVelocity(double distance) {

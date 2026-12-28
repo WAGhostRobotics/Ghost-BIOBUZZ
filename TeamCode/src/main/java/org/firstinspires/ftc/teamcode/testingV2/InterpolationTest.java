@@ -10,7 +10,9 @@ import static org.firstinspires.ftc.teamcode.core.Tomago.follower;
 import static org.firstinspires.ftc.teamcode.core.Tomago.intake;
 import static org.firstinspires.ftc.teamcode.core.Tomago.shooter;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -26,7 +28,7 @@ public class InterpolationTest extends OpMode {
     public static double p,i,d,f, targetVelocity;
     public double currentVelocity;
     public static double hoodPos, intakeSpd, transferSpd, turretOff;
-    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(70));
+    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(-90));
     Pose targetHive;
 
     public static boolean openGate = false;
@@ -37,18 +39,28 @@ public class InterpolationTest extends OpMode {
 
     @Override
     public void init() {
-        targetVelocity = 0;
+        targetVelocity = 0; //far is 1620-1640 rpm
         hoodPos = 0.235;
+
+        p=0.00187;
+        i=0;
+        d=0;
+        f=0.00041;
+
+        intakeSpd = 0.8;
+        transferSpd = 0.8;
 
         Tomago.init(hardwareMap);
 
-//        follower.setPose(cornerPose);
-//        follower.update();
+        follower.setPose(cornerPose);
+        follower.update();
+
         intake.setFlowerUp();
         shooter.setTurret1Pos(0.5);
         shooter.setTurret2Pos(0.5);
         shooter.setTurret3Pos(0.5);
 
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
     }
 
 
@@ -80,11 +92,12 @@ public class InterpolationTest extends OpMode {
         currentVelocity = shooter.getCurrentVelocity();
         shooter.flywheelUpdate();
 
-//        Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
-//        distance = follower.pose().distance(Tomago.shooter.getTargetHive());
-//        Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
+        Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
+//        Tomago.shooter.setTargetHive(follower.pose().y());
+        distance = follower.pose().distance(Tomago.shooter.getTargetHive());
+        Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
 
-//        follower.update();
+        follower.update();
 
         telemetry.addData("target velocity:", targetVelocity);
         telemetry.addData("current velocity:", currentVelocity);

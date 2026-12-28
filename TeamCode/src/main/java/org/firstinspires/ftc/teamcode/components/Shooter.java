@@ -86,7 +86,7 @@ public class Shooter {
         currentVelocity = getCurrentVelocity();
         flywheelError = targetVelocity - currentVelocity;
 
-        flywheelPower = flywheelPID.calculate(0, flywheelError);
+        flywheelPower = flywheelPID.calculate(currentVelocity, targetVelocity);
 
         flywheelPower = Range.clip(flywheelPower, -1, 1);
 
@@ -154,6 +154,14 @@ public class Shooter {
         turret3.setPosition(pos);
     }
 
+
+    public void setTargetHive(double robotY){
+        if(robotY < 72.000){
+            targetHive = HIVE_A2;
+        }else{
+            targetHive = HIVE_B2;
+        }
+    }
     public void setTargetHive(double robotX, double robotY) {
         if(robotY < 72.000) {
             if(robotX<46.75) targetHive = HIVE_A3;
