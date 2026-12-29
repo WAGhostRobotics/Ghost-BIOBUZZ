@@ -40,12 +40,12 @@ public class InterpolationTest extends OpMode {
     @Override
     public void init() {
         targetVelocity = 0; //far is 1620-1640 rpm
-        hoodPos = 0.376;
+        hoodPos = 0.376; //new zero
 
         p=0.00187;
         i=0;
         d=0;
-        f=0.00041;
+        f=0.0004;
 
         intakeSpd = 0.8;
         transferSpd = 0.8;
@@ -110,6 +110,11 @@ public class InterpolationTest extends OpMode {
         telemetry.addData("distance: ", distance);
         telemetry.addData("turret 1 pos: ", shooter.getTurret1Pos());
         telemetry.addData("turret 3 pos: ", shooter.getTurret3Pos());
+        telemetry.addData("robot x",follower.pose().x());
+        telemetry.addData("robot y",follower.pose().y());
+        telemetry.addData("target x",shooter.getTargetHive().x());
+        telemetry.addData("target y",shooter.getTargetHive().y());
+        telemetry.addData("V correction", shooter.V_correction);
         telemetry.update();
     }
 }

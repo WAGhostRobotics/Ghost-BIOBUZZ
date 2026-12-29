@@ -13,6 +13,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -27,6 +29,14 @@ public class Shooter {
      double kPHold = 0.002;        // small correction near the target
      double bangBangRange = 80;    // ticks/s
      double overshootScale = 0.5;  // fraction of holding power when too fast
+
+    static final double V_ref = 12.9; //max voltage for consistent pid, the scaling correction applies for above this voltage
+    static final double V_ease = 0.6; //voltage tracking easing constant
+    static final double V_mid = 12.5;
+    public double V_correction;
+    VoltageSensor battery;
+    double volts;
+    ElapsedTime voltTimer = new ElapsedTime();
 
     PIDFController flywheelPID;
     double targetVelocity, currentVelocity, flywheelError, flywheelPower;
@@ -58,7 +68,12 @@ public class Shooter {
         turret1 = hardwareMap.get(Servo.class, "turret1");
         turret2 = hardwareMap.get(Servo.class, "turret2");
         turret3 = hardwareMap.get(Servo.class, "turret3");
+
+        battery = hardwareMap.voltageSensor.iterator().next();
+        volts = Range.clip(battery.getVoltage(),10,14.5);
     }
+
+    public double getVolts(){return volts;}
 
     public void setTargetVelocity(double target){
         targetVelocity = target;
@@ -89,6 +104,17 @@ public class Shooter {
         flywheelError = targetVelocity - currentVelocity;
 
         flywheelPower = flywheelPID.calculate(currentVelocity, targetVelocity);
+
+        if(voltTimer.milliseconds() > 100){
+            volts += 0.3 * (Range.clip(battery.getVoltage(),10,14.5) - volts);
+            voltTimer.reset();
+        }
+        if(volts > V_ref){
+            double t = Range.clip((volts - V_ref) / V_ease, 0, 1);
+            double V_eff = V_ref - t * (V_ref - V_mid);
+            V_correction = V_eff / volts;
+            flywheelPower *= V_correction;
+        }
 
         flywheelPower = Range.clip(flywheelPower, -1, 1);
 
