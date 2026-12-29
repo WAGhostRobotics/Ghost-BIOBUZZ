@@ -6,7 +6,7 @@ public class GoalCoordinates {
 
     public static Pose HIVE_A1 = new Pose(53.75, 53.75);
     public static Pose HIVE_A2 = new Pose(57.75, 53.75);
-    public static Pose HIVE_A3 = new Pose(59.75, 53.75);
+    public static Pose HIVE_A3 = new Pose(58, 53.75);
 
 
     public static Pose HIVE_B1 = new Pose(53.75, 82.75);

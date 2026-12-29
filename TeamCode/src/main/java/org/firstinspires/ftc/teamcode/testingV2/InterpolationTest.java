@@ -28,7 +28,7 @@ public class InterpolationTest extends OpMode {
     public static double p,i,d,f, targetVelocity;
     public double currentVelocity;
     public static double hoodPos, intakeSpd, transferSpd, turretOff;
-    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(-90));
+    Pose cornerPose = new Pose(7.75, 8.21, Math.toRadians(90));
     Pose targetHive;
 
     public static boolean openGate = false;
@@ -40,7 +40,7 @@ public class InterpolationTest extends OpMode {
     @Override
     public void init() {
         targetVelocity = 0; //far is 1620-1640 rpm
-        hoodPos = 0.235;
+        hoodPos = 0.376;
 
         p=0.00187;
         i=0;
@@ -93,7 +93,7 @@ public class InterpolationTest extends OpMode {
         shooter.flywheelUpdate();
 
         Tomago.shooter.setTargetHive(follower.pose().x(), follower.pose().y());
-//        Tomago.shooter.setTargetHive(follower.pose().y());
+//      Tomago.shooter.setTargetHive(follower.pose().y());
         distance = follower.pose().distance(Tomago.shooter.getTargetHive());
         Tomago.shooter.rotateTurret(follower.pose().x(), follower.pose().y(), follower.pose().heading());
 

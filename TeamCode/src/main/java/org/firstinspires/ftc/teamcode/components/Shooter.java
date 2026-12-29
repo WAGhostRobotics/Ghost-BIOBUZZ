@@ -34,6 +34,8 @@ public class Shooter {
     double targetAngle, robotTargetHeading, turret1Pos;
 
     public double openGate = 0.5;
+
+    public double backlash = 0.006;
     double closeGate = 0.42;
 
      double lastCommandedTurretPos = -1.0;
@@ -143,11 +145,11 @@ public class Shooter {
     }
 
     public void setTurret1Pos(double pos) {
-        turret1.setPosition(pos);
+        turret1.setPosition(pos + backlash);
     }
 
     public void setTurret2Pos(double pos) {
-        turret2.setPosition(pos);
+        turret2.setPosition(pos - backlash);
     }
 
     public void setTurret3Pos(double pos) {
@@ -187,6 +189,7 @@ public class Shooter {
                 targetHive.x() - robotX));
 
         targetAngle = robotTargetHeading - Math.toDegrees(robotHeading);
+        targetAngle += 180;
         targetAngle = ((targetAngle % 360) + 360) % 360;
 
         double rawTargetPos = (-0.00224444 * targetAngle) + 0.9044;

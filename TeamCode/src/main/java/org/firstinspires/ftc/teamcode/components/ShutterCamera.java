@@ -1,87 +1,77 @@
 package org.firstinspires.ftc.teamcode.components;
 
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
+import android.util.Size;
+
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.robotcore.external.navigation.Orientation;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.firstinspires.ftc.robotcore.external.navigation.Position;
-import org.firstinspires.ftc.teamcode.core.Tomago;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
+import java.util.List;
 
-import java.util.HashMap;
-import java.util.Objects;
-
+/**
+ * goBILDA global shutter USB camera (SKU 3122-0004-0001).
+ * It only sends video, so the Control Hub finds the AprilTags using VisionPortal.
+ * The camera must be named "Webcam 1" in the robot configuration.
+ *
+ * BIOBUZZ tags move with the hives, so don't use them to find the robot's field position.
+ */
 public class ShutterCamera {
-    /*
-    create an object for the shutter camera, and make it recognize the
-    positions of all four April tag in 3D space. With the position of
-    the April tags, you can now return the position of the robot based
-    on the angle at which the April tag is seen. after the x and Y of
-    the robot is found, store those values and give it to the follower
-    so that we don't rely on April tags the whole time but only when
-    relocalization is necessary (have to localize least once during
-    the match). assign the points of the four April tag IDs to some x
-    interval of the robot and based on what x interval the robot is in,
-    the robot is going to aim at the point of that certain April tag id
-    and that is how we are going to align the turret.
 
-    after relocalizing and knowing position of the robot, find the
-    angle at which the turret should point to with atan2 (look at
-    charlie code for reference). assign the target hive based on
-    the x interval of the robot. do that in this class.
+    private final AprilTagProcessor tagProcessor;
+    private final VisionPortal portal;
 
-    there is a 3D map for the April tags based on their unique id
-    in limelight, but I have not explored shutter so some things
-    might be different.
+    public ShutterCamera(HardwareMap hardwareMap) {
+        tagProcessor = new AprilTagProcessor.Builder()
+                // goBILDA's calibration for 640x480 only; change it if the resolution changes
+                .setLensIntrinsics(545.584, 545.584, 350.588, 223.150)
+                .build();
 
-    all methods, no real assignments
-     */
-    Limelight3A limelight;
-    GoBildaPinpointDriver odo;
-
-    final HashMap<Integer, Pose3D> AprilTagFieldPos = new HashMap<>(); //fill with all known positions
-    final double[] offsets = new double[]{0.0, 0.0, 0.0}; // fill with the offsets from robot center but the last value is the yaw of the camera
-    final double mountingAngle = 0.0; //replace with mouting angle
-    public ShutterCamera(HardwareMap hardwareMap, GoBildaPinpointDriver odo) {
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
-        limelight.setPollRateHz(100);
-        limelight.pipelineSwitch(0);
-        limelight.start();
-        this.odo = odo;
+        portal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
+                .setCameraResolution(new Size(640, 480))
+                // this camera only supports 640x480 in MJPEG
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
+                .addProcessor(tagProcessor)
+                .build();
     }
-    public double[] getPoseFromLimelight() {
-        Position robotPos = Tomago.position;
-        Orientation robotOrientation = Tomago.orientation;
-        LLResult limelightResult = limelight.getLatestResult();
 
-        double x = 0;
-        double y = 0;
+    // "Up" means we can see any tag from that alliance's hive cells
+    public boolean hiveUp(String alliance) {
+        boolean red = alliance.toLowerCase().startsWith("r");
 
-        if (limelightResult.isValid()) {
-            for (LLResultTypes.FiducialResult aprilTag : limelightResult.getFiducialResults()) {
-                int id = aprilTag.getFiducialId();
-                double tagDegX = aprilTag.getTargetXDegrees();
-                double tagDegY = aprilTag.getTargetYDegrees();
-                Position tagPos = Objects.requireNonNull(AprilTagFieldPos.get(id)).getPosition();
-
-                double distance = Math.sqrt(Math.pow(tagPos.x - robotPos.x, 2) + Math.pow(tagPos.y - robotPos.y, 2) + Math.pow(tagPos.z - robotPos.z, 2));
-                x = tagPos.x - (distance * Math.cos(tagDegX + robotOrientation.firstAngle));
-                y = tagPos.y - (distance * Math.sin(tagDegY + robotOrientation.secondAngle));
-
-
+        for (AprilTagDetection detection : getDetections()) {
+            if (detection instanceof AprilTagClusterDetection) {
+                // the SDK's cluster names start with the alliance, e.g. "BLUE SCORING"
+                String name = ((AprilTagClusterDetection) detection).metadata.name;
+                if (name.startsWith(red ? "RED" : "BLUE")) return true;
+            } else if (detection instanceof AprilTagSingleDetection) {
+                int id = ((AprilTagSingleDetection) detection).id;
+                if (red && id >= 30 && id <= 37) return true;   // both red hive cells
+                if (!red && id >= 38 && id <= 45) return true;  // both blue hive cells
             }
-
-        } else {
-            x = robotPos.x;
-            y = robotPos.y;
         }
-        Tomago.position.x = x;
-        Tomago.position.y = y; // classes such as position also have to be replaced with an alternative
+        return false;
+    }
 
-        return new double[]{x, y};
+    public List<AprilTagDetection> getDetections() {
+        return tagProcessor.getDetections();
+    }
+
+    // STREAMING means the camera is working
+    public VisionPortal.CameraState getState() {
+        return portal.getCameraState();
+    }
+
+    public double getFps() {
+        return portal.getFps();
+    }
+
+    public void stop() {
+        portal.close();
     }
 }

@@ -1,20 +1,22 @@
 package org.firstinspires.ftc.teamcode.testingV2;
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
+
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import org.firstinspires.ftc.teamcode.components.Limelight;
+
+import org.firstinspires.ftc.teamcode.components.ShutterCamera;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 @TeleOp(name = "Tipper Tester")
 public class tipperTester extends OpMode {
 
-    Limelight limelight;
-
+    ShutterCamera camera;
 
     @Override
     public void init() {
         // hardwareMap is null until the SDK calls init(), so create hardware here
-        limelight = new Limelight(hardwareMap);
+        camera = new ShutterCamera(hardwareMap);
     }
 
     // runs over and over after INIT, before PLAY, so you can test without starting
@@ -29,25 +31,25 @@ public class tipperTester extends OpMode {
     }
 
     private void showHive() {
-        limelight.keepPipeline();
-        telemetry.addData("Hive", limelight.hiveUp("blue") ? "UP" : "DOWN");
+        telemetry.addData("Hive", camera.hiveUp("blue") ? "UP" : "DOWN");
 
-        // debug info: shows what the Limelight is actually sending us
-        LLResult result = limelight.getLatestResult();
-        telemetry.addData("Connected", limelight.isConnected());
-        if (result == null) {
-            telemetry.addLine("No result from Limelight yet");
-        } else {
-            telemetry.addData("Pipeline", "%d (%s)", result.getPipelineIndex(), result.getPipelineType());
-            telemetry.addData("Valid", result.isValid());
-            telemetry.addData("Staleness (ms)", result.getStaleness());
+        // debug info: shows what the camera is actually seeing
+        telemetry.addData("Camera", camera.getState());
+        telemetry.addData("FPS", "%.0f", camera.getFps());
 
-            StringBuilder ids = new StringBuilder();
-            for (LLResultTypes.FiducialResult f : result.getFiducialResults()) {
-                ids.append(f.getFiducialId()).append(' ');
+        StringBuilder seen = new StringBuilder();
+        for (AprilTagDetection detection : camera.getDetections()) {
+            if (seen.length() > 0) seen.append(", ");
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
+                seen.append(cluster.metadata.name)
+                        .append(" (").append(cluster.percentClusterFound).append("% of tags)");
+            } else if (detection instanceof AprilTagSingleDetection) {
+                seen.append("ID ").append(((AprilTagSingleDetection) detection).id);
             }
-            telemetry.addData("Tag IDs seen", ids.length() == 0 ? "none" : ids.toString().trim());
         }
+        telemetry.addData("Tags seen", seen.length() == 0 ? "none" : seen.toString());
+
         // keeps counting up, so you can tell the screen is updating
         telemetry.addData("Runtime (s)", "%.1f", getRuntime());
         telemetry.update();
@@ -55,6 +57,6 @@ public class tipperTester extends OpMode {
 
     @Override
     public void stop() {
-        if (limelight != null) limelight.stop();
+        if (camera != null) camera.stop();
     }
 }
